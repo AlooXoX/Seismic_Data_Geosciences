@@ -19,10 +19,6 @@
 ---
 
 # Seismic Data Geosciences
-(Aquí continúa intacto el texto original del README...)
-
-
-# Seismic Data Geosciences
 
 Independent research workspace for a seismic-data article intended for
 [Computers & Geosciences](https://www.sciencedirect.com/journal/computers-and-geosciences).
