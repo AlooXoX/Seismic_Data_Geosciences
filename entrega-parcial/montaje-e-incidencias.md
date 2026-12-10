@@ -1,4 +1,4 @@
-#Montaje del Sistema e Incidencias resueltas
+# Montaje del Sistema e Incidencias resueltas
 
 **Versión publicada (GitHub Pages):** https://alooxox.github.io/Seismic_Data_Geosciences/
 ---
