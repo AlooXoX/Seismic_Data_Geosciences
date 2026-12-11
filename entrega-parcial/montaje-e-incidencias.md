@@ -37,6 +37,8 @@ python -m http.server 8787 --bind 127.0.0.1 --directory system/dist
 
 Y proceda abrir desde su navegador http://127.0.0.1:8787/
 
+---
+
 ## 4. Incidencias encontradas durante el montaje y solución
 
 ### Incidencia 1: El sitio no se publicaba automáticamente al hacer `git push`
