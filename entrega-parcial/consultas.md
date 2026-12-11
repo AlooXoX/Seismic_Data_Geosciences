@@ -2,7 +2,7 @@
 
 Las siguientes tres consultas se ejecutan directamente sobre la base de datos temporal en memoria que construye **`system/dist/sql-explorer.js` (`sql.js` 1.13.0 / SQLite en WebAssembly)** al cargar la vista combinada de los cuatro catálogos del observatorio (**287,936 registros** en `records` enlazados por llave foránea `catalogue_id` con las **4 tuplas** de `catalogs`).
 
-Para su comprobación formal en **RelaX**, se extrajo desde los paquetes verificados en `system/dist/` el archivo [`Relax/grupo-sismos.txt`](./Relax/grupo-sismos.txt) con las 4 filas reales de `catalogs` y 27 tuplas reales de `records` (las primeras 3 filas de cada catálogo más la totalidad de eventos en México terrestre desde 2010 con $M \ge 7.0$). Entre las tres consultas se cubren **selección ($\sigma$)**, **proyección ($\pi$)**, **reunión natural ($\bowtie$)**, **agrupación ($\gamma$)** y **diferencia de conjuntos ($-$)**.
+Para su comprobación formal en **RelaX**, se extrajo desde los paquetes verificados en `system/dist/` el archivo [`Relax/grupo-sismos.txt`](./Relax/grupo.txt) con las 4 filas reales de `catalogs` y 27 tuplas reales de `records` (las primeras 3 filas de cada catálogo más la totalidad de eventos en México terrestre desde 2010 con $M \ge 7.0$). Entre las tres consultas se cubren **selección ($\sigma$)**, **proyección ($\pi$)**, **reunión natural ($\bowtie$)**, **agrupación ($\gamma$)** y **diferencia de conjuntos ($-$)**.
 
 ---
 
@@ -47,7 +47,7 @@ WHERE country_id = 'MEX'
 ORDER BY year DESC, mag DESC, catalogue_id ASC;
 ```
 
-- **Resultado verificado (15 filas idénticas en SQLite sobre 287,936 registros y en RelaX sobre `grupo-sismos.txt`):**
+- **Resultado verificado (15 filas idénticas en SQLite sobre 287,936 registros y en RelaX sobre `grupo.txt`):**
 
 | `record_key` | `catalogue_id` | `year` | `mag` | `depth_km` |
 | :--- | :--- | ---: | ---: | ---: |
