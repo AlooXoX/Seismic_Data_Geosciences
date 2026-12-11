@@ -1,0 +1,40 @@
+group: Sismos_Observatorio
+
+catalogs = {
+  catalogue_id:string, label:string, provider:string, depth_unit:string
+  'usgs-na-2020-2025', 'North America · 2020–2025', 'usgs', null
+  'usgs-mx-historical', 'Mexico region · paper snapshot', 'usgs', null
+  'nrcan-ca-historical', 'Canada and surroundings · 1985–2019', 'nrcan', null
+  'ssn-mx-historical', 'Mexico · direct SSN · 1900–2026', 'ssn', 'km'
+}
+
+records = {
+  row_no:number, record_key:string, catalogue_id:string, year:number, mag:number, mag_type:string, depth_km:number, country_id:string
+  1, 'usgs-na-2020-2025~us70006t22', 'usgs-na-2020-2025', 2020, 4.6, 'mww', 53.78, 'outside'
+  2, 'usgs-na-2020-2025~pr2020001005', 'usgs-na-2020-2025', 2020, 3.53, 'md', 25.0, 'outside'
+  3, 'usgs-na-2020-2025~pr2020001151', 'usgs-na-2020-2025', 2020, 3.51, 'md', 49.0, 'outside'
+  4, 'usgs-na-2020-2025~us6000ah9t', 'usgs-na-2020-2025', 2020, 7.4, 'mww', 20.0, 'MEX'
+  5, 'usgs-na-2020-2025~us7000f93v', 'usgs-na-2020-2025', 2021, 7.0, 'mww', 20.0, 'MEX'
+  6, 'usgs-na-2020-2025~us7000i9bw', 'usgs-na-2020-2025', 2022, 7.6, 'mww', 26.943, 'MEX'
+  7, 'usgs-mx-historical~cent19000120063300000', 'usgs-mx-historical', 1900, 7.3, 'mw', null, 'MEX'
+  8, 'usgs-mx-historical~cent19011209021700000', 'usgs-mx-historical', 1901, 7.1, 'mw', null, 'outside'
+  9, 'usgs-mx-historical~official19020118232300000', 'usgs-mx-historical', 1902, 6.3, 'ms', null, 'GTM'
+  10, 'usgs-mx-historical~ci14607652', 'usgs-mx-historical', 2010, 7.2, 'mw', 9.987, 'MEX'
+  11, 'usgs-mx-historical~usp000jghj', 'usgs-mx-historical', 2012, 7.4, 'mww', 20.0, 'MEX'
+  12, 'usgs-mx-historical~usb000pq41', 'usgs-mx-historical', 2014, 7.2, 'mww', 24.0, 'MEX'
+  13, 'usgs-mx-historical~us2000ar20', 'usgs-mx-historical', 2017, 7.1, 'mww', 48.0, 'MEX'
+  14, 'usgs-mx-historical~us2000d3km', 'usgs-mx-historical', 2018, 7.2, 'mww', 22.0, 'MEX'
+  15, 'usgs-mx-historical~us6000ah9t', 'usgs-mx-historical', 2020, 7.4, 'mww', 20.0, 'MEX'
+  16, 'usgs-mx-historical~us7000f93v', 'usgs-mx-historical', 2021, 7.0, 'mww', 20.0, 'MEX'
+  17, 'usgs-mx-historical~us7000i9bw', 'usgs-mx-historical', 2022, 7.6, 'mww', 26.943, 'MEX'
+  18, 'nrcan-ca-historical~nrcan-local-dcebe70bf9726df47f0bd350-1', 'nrcan-ca-historical', 1985, 3.5, 'ML', null, 'CAN'
+  19, 'nrcan-ca-historical~nrcan-local-1dde4c90bf8d373a4bcac047-1', 'nrcan-ca-historical', 1985, 5.1, 'M5', null, 'CAN'
+  20, 'nrcan-ca-historical~nrcan-local-8a27e320d2f6c83012e336e9-1', 'nrcan-ca-historical', 1985, 3.5, 'MN', null, 'CAN'
+  21, 'ssn-mx-historical~ssn-local-e85838e446c4e68c41e635f4-1', 'ssn-mx-historical', 1900, 7.4, null, 33.0, 'MEX'
+  22, 'ssn-mx-historical~ssn-local-a72cb05d48249429d269fe93-1', 'ssn-mx-historical', 1900, 6.9, null, 33.0, 'MEX'
+  23, 'ssn-mx-historical~ssn-local-6b2984eca14bec1a55b2027a-1', 'ssn-mx-historical', 1901, 6.9, null, 33.0, 'outside'
+  24, 'ssn-mx-historical~ssn-local-64c62f18fb673157ae33698a-1', 'ssn-mx-historical', 2010, 7.2, null, 10.0, 'MEX'
+  25, 'ssn-mx-historical~ssn-local-81c01bd323843b791355110b-1', 'ssn-mx-historical', 2017, 7.1, null, 51.2, 'MEX'
+  26, 'ssn-mx-historical~ssn-local-538bc0c7d398be96c9948bce-1', 'ssn-mx-historical', 2018, 7.2, null, 16.0, 'MEX'
+  27, 'ssn-mx-historical~ssn-local-a113439fb913d73c84aea6dd-1', 'ssn-mx-historical', 2020, 7.4, null, 22.8, 'MEX'
+}
