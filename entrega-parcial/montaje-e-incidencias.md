@@ -33,5 +33,6 @@ git clone [https://github.com/AlooXoX/Seismic_Data_Geosciences.git](https://gith
 cd Seismic_Data_Geosciences
 python scripts/build_catalogs.py --verify-only
 python -m http.server 8787 --bind 127.0.0.1 --directory system/dist
+```
 
 Y proceda abrir desde su navegador http://127.0.0.1:8787/
