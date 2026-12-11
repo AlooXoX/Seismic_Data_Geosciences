@@ -1,25 +1,24 @@
-# Consultas en Álgebra Relacional, SQLite (`sql.js`) y RelaX — Proyecto Asignado (Sismos)
+# Consultas en Álgebra Relacional, SQLite (`Explorador SQL`) y RelaX — Proyecto Asignado (Sismos)
 
-Las siguientes tres consultas se ejecutan directamente sobre la base de datos temporal en memoria que construye **`system/dist/sql-explorer.js` (`sql.js` 1.13.0 / SQLite en WebAssembly)** al cargar la vista combinada de los cuatro catálogos del observatorio (**287,936 registros** en `records` enlazados por llave foránea `catalogue_id` con las **4 tuplas** de `catalogs`).
+## Entorno de ejecución SQL identificado en el sistema
 
-Para su comprobación formal en **RelaX**, se extrajo desde los paquetes verificados en `system/dist/` el archivo [`Relax/grupo-sismos.txt`](./Relax/grupo-sismos.txt) con las 4 filas reales de `catalogs` y 27 tuplas reales de `records` (las primeras 3 filas de cada catálogo más la totalidad de eventos en México terrestre desde 2010 con $M \ge 7.0$). Entre las tres consultas se cubren **selección ($\sigma$)**, **proyección ($\pi$)**, **reunión natural ($\bowtie$)**, **agrupación ($\gamma$)** y **diferencia de conjuntos ($-$)**.
+Al activar los **4 catálogos conservados (287,936 registros de origen)** en el *Observatorio de catálogos sísmicos* y abrir el módulo **Explorador SQL**, el archivo `system/dist/sql-explorer.js` construye en memoria RAM (dentro de un *Web Worker* con **SQLite vía `sql.js` 1.13.0 / WebAssembly**) una base relacional en modo de solo lectura (`PRAGMA foreign_keys = ON`, `PRAGMA query_only = ON`) con tres tablas e índices explícitos sobre `records(catalogue_id)` y `records(year)`:
+
+- **`catalogs` (4 filas, 8 columnas, PK `catalogue_id`):** `catalogue_id`, `label`, `provider`, `snapshot`, `source_hash`, `manifest_hash`, `identifier_kind`, `depth_unit`.
+- **`records` (287,936 filas, 21 columnas, PK `row_no`, FK `catalogue_id` → `catalogs`):** `row_no`, `record_key`, `catalogue_id`, `event_id`, `time`, `year`, `latitude`, `longitude`, `mag`, `mag_type`, `depth_km`, `country_id`, `admin1_id`, `provider`, `location_source`, `mag_source`, `place`, `identifier_kind`, `original_fields`, `exact_group_key`, `source_record_count`.
+- **`exact_membership` (5 columnas, PK `member_key`, FK `catalogue_id` → `catalogs`):** membresía de grupos cuando se colapsan copias exactas.
+
+Para la verificación en **RelaX**, se utiliza el archivo [`Relax/grupo-sismos.txt`](./Relax/grupo-sismos.txt), extraído de los paquetes de `system/dist/` con las 4 tuplas reales de `catalogs` y 27 tuplas reales de `records`. Entre las tres consultas se cubren **selección ($\sigma$)**, **proyección ($\pi$)**, **reunión ($\bowtie$)**, **agrupación con agregación ($\gamma$)** y **diferencia de conjuntos ($-$)**.
 
 ---
 
 ## Consulta 1: Grandes sismos terrestres en México a partir de 2010 ($\pi \circ \sigma$)
 
-- **Pregunta:** ¿Cuáles son los registros sísmicos con magnitud reportada mayor o igual a 7.0 ocurridos dentro del polígono terrestre de México (`country_id = 'MEX'`) a partir de 2010, mostrando su clave compuesta, catálogo, año, magnitud y profundidad documentada?
+- **Pregunta:** ¿Cuáles son los registros sísmicos con magnitud reportada mayor o igual a 7.0 ocurridos dentro del polígono terrestre de México (`country_id = 'MEX'`) a partir del año 2010, mostrando su clave de registro, catálogo, año, magnitud y profundidad en kilómetros?
+
 - **Expresión en Álgebra Relacional:**
 
 $$\pi_{\text{record\_key},\, \text{catalogue\_id},\, \text{year},\, \text{mag},\, \text{depth\_km}}\Big(\sigma_{\text{country\_id} = \text{'MEX'} \,\land\, \text{year} \ge 2010 \,\land\, \text{mag} \ge 7.0}(\text{records})\Big)$$
-
-- **Sintaxis ejecutada en RelaX:**
-
-```text
-pi record_key, catalogue_id, year, mag, depth_km (
-  sigma country_id = 'MEX' and year >= 2010 and mag >= 7.0 (records)
-)
-```
 
 - **Árbol de operadores:**
 
@@ -31,8 +30,9 @@ pi record_key, catalogue_id, year, mag, depth_km (
                      records
 ```
 
-- **Operador principal:** **Selección ($\sigma$)**. Evalúa las 287,936 tuplas de `records` (aprovechando el índice `records_year` sobre `year >= 2010`) y descarta casi la totalidad de filas —tanto magnitudes moderadas como grandes sismos marinos clasificados en `country_id = 'outside'`— antes de que la proyección $\pi$ recorte las cinco columnas solicitadas.
-- **SQL equivalente ejecutado en la pestaña SQL del observatorio:**
+- **Operador principal:** **Selección ($\sigma$)**, porque filtra las 287,936 filas cargadas en `records` (apoyándose en el índice `records_year` para `year >= 2010`) y descarta magnitudes menores a 7.0, otros países y epicentros marinos clasificados como `'outside'` antes de proyectar las cinco columnas finales.
+
+### Ejecución en SQLite (`Explorador SQL`)
 
 ```sql
 SELECT DISTINCT record_key,
@@ -47,7 +47,7 @@ WHERE country_id = 'MEX'
 ORDER BY year DESC, mag DESC, catalogue_id ASC;
 ```
 
-- **Resultado verificado (15 filas idénticas en SQLite sobre 287,936 registros y en RelaX sobre `grupo-sismos.txt`):**
+- **Resultados obtenidos en SQLite (15 filas devueltas sobre los 287,936 registros):**
 
 | `record_key` | `catalogue_id` | `year` | `mag` | `depth_km` |
 | :--- | :--- | ---: | ---: | ---: |
@@ -69,15 +69,28 @@ ORDER BY year DESC, mag DESC, catalogue_id ASC;
 
 ![Resultado SQL Consulta 1](./evidencias/sql-consulta-01.png)
 
+### Ejecución en RelaX
+
+```text
+pi record_key, catalogue_id, year, mag, depth_km (
+  sigma country_id = 'MEX' and year >= 2010 and mag >= 7.0 (records)
+)
+```
+
 ![Ejecución RelaX Consulta 1](./evidencias/relax-consulta-01.png)
 
-- **Correspondencia entre el SQL y la expresión algebraica:** La cláusula `WHERE` evalúa la conjunción booleana de $\sigma$, mientras que `SELECT DISTINCT` garantiza la semántica conjuntista de $\pi$ sin filas repetidas. Los eventos `us6000ah9t`, `us7000f93v` y `us7000i9bw` aparecen tanto en `usgs-na-2020-2025` como en `usgs-mx-historical` porque el observatorio conserva ambos catálogos sin fusionarlos silenciosamente; asimismo, se recupera el registro terrestre del SSN `ssn-local-81c01bd323843b791355110b-1` (19 de septiembre de 2017, $M\ 7.1$).
+### Correspondencia entre el SQL y la expresión algebraica
+
+1. **`FROM records`:** Define la relación de entrada sobre la cual actúa el operador interno.
+2. **`WHERE country_id = 'MEX' AND year >= 2010 AND mag >= 7.0`:** Traduce directamente la selección conjuntiva $\sigma_{\text{country\_id} = \text{'MEX'} \land \text{year} \ge 2010 \land \text{mag} \ge 7.0}$.
+3. **`SELECT DISTINCT record_key, catalogue_id, year, mag, depth_km`:** Traduce la proyección $\pi$ preservando la semántica de conjuntos del álgebra relacional (sin tuplas duplicadas); `ORDER BY` únicamente ordena la visualización final de las 15 tuplas. Los eventos `us6000ah9t`, `us7000f93v` y `us7000i9bw` aparecen tanto en `usgs-na-2020-2025` como en `usgs-mx-historical` porque cada fila conserva su `catalogue_id` de origen sin fusionar catálogos distintos.
 
 ---
 
-## Consulta 2: Volumen y magnitud promedio por catálogo, etiqueta descriptiva y proveedor ($\gamma \circ \bowtie \circ \sigma$)
+## Consulta 2: Volumen de registros y magnitud promedio por catálogo, etiqueta oficial y proveedor ($\gamma \circ \bowtie \circ \sigma$)
 
-- **Pregunta:** En la ventana instrumental compartida de 1985 a 2025, ¿cuántos registros sísmicos con magnitud mayor o igual a 4.5 aporta cada catálogo registrado, cuál es su etiqueta descriptiva oficial, su agencia proveedora y su magnitud promedio reportada?
+- **Pregunta:** En la ventana instrumental compartida de 1985 a 2025, ¿cuántos registros sísmicos con magnitud mayor o igual a 4.5 aporta cada catálogo conservado, junto con su etiqueta descriptiva oficial, su agencia proveedora y su magnitud promedio?
+
 - **Expresión en Álgebra Relacional:**
 
 $$R_{\text{filtrados}} \leftarrow \sigma_{\text{year} \ge 1985 \,\land\, \text{year} \le 2025 \,\land\, \text{mag} \ge 4.5}(\text{records})$$
@@ -86,28 +99,21 @@ $$R_{\text{reunidos}} \leftarrow R_{\text{filtrados}} \bowtie_{\text{catalogue\_
 
 $$\text{Resultado} = \gamma_{\text{catalogue\_id},\, \text{label},\, \text{provider};\, \text{count}(\text{record\_key}) \rightarrow \text{total\_sismos},\, \text{avg}(\text{mag}) \rightarrow \text{promedio\_mag}}(R_{\text{reunidos}})$$
 
-- **Sintaxis ejecutada en RelaX:**
-
-```text
-gamma catalogue_id, label, provider; count(record_key)->total_sismos, avg(mag)->promedio_mag (
-  (sigma year >= 1985 and year <= 2025 and mag >= 4.5 (records)) join catalogs
-)
-```
-
 - **Árbol de operadores:**
 
 ```text
 γ (catalogue_id, label, provider; count(record_key)->total_sismos, avg(mag)->promedio_mag)
                                            │
-                                   ⋈ (Natural Join)
+                                   ⋈ (catalogue_id)
                             ┌──────────────┴──────────────┐
           σ (year >= 1985 ∧ year <= 2025 ∧ mag >= 4.5)  catalogs
                             │
                          records
 ```
 
-- **Operador principal:** **Reunión ($\bowtie$) combinada con Agrupación ($\gamma$)** tras el empuje de selección ($\sigma$). Primero $\sigma$ reduce `records` al intervalo 1985–2025 con $M \ge 4.5$; enseguida $\bowtie$ enlaza cada evento con `catalogs` mediante la llave foránea `catalogue_id` (indispensable para obtener `label`, atributo exclusivo de `catalogs`), y finalmente $\gamma$ agrupa en cuatro particiones calculando conteo y promedio.
-- **SQL equivalente ejecutado en la pestaña SQL del observatorio:**
+- **Operador principal:** **Reunión ($\bowtie$) combinada con Agrupación ($\gamma$)** tras aplicar selección ($\sigma$). Primero $\sigma$ acota `records` al periodo 1985–2025 con $M \ge 4.5$; después $\bowtie$ cruza cada sismo filtrado con `catalogs` mediante la clave foránea `catalogue_id` para incorporar el atributo descriptivo `label` (que solo existe en `catalogs`), y finalmente $\gamma$ particiona en cuatro grupos calculando conteo y promedio.
+
+### Ejecución en SQLite (`Explorador SQL`)
 
 ```sql
 SELECT c.catalogue_id,
@@ -123,7 +129,7 @@ GROUP BY c.catalogue_id, c.label, c.provider
 ORDER BY total_sismos DESC;
 ```
 
-- **Resultado en SQLite del sistema y en RelaX:** En ambos entornos devuelve **4 filas** (una por cada catálogo de `catalogs.json`). En RelaX, sobre las 27 tuplas reales de muestra, agrupa los 17 registros que cumplen el filtro:
+- **Resultados obtenidos:** Tanto en el **Explorador SQL** (que evalúa la agregación sobre la selección completa de 287,936 registros) como en **RelaX** (sobre las 27 tuplas reales de muestra) se obtienen **4 filas**, una por cada catálogo registrado en `catalogs`:
 
 | `catalogue_id` | `label` | `provider` | `total_sismos` (muestra RelaX) | `promedio_mag` (muestra RelaX) |
 | :--- | :--- | :--- | ---: | ---: |
@@ -132,17 +138,32 @@ ORDER BY total_sismos DESC;
 | `ssn-mx-historical` | `Mexico · direct SSN · 1900–2026` | `ssn` | 4 | 7.225 |
 | `nrcan-ca-historical` | `Canada and surroundings · 1985–2019` | `nrcan` | 1 | 5.1 |
 
+*(La tabla exacta con los conteos globales sobre los 287,936 registros en SQLite se muestra directamente en la captura inferior del Explorador SQL).*
+
 ![Resultado SQL Consulta 2](./evidencias/sql-consulta-02.png)
+
+### Ejecución en RelaX
+
+```text
+gamma catalogue_id, label, provider; count(record_key)->total_sismos, avg(mag)->promedio_mag (
+  (sigma year >= 1985 and year <= 2025 and mag >= 4.5 (records)) join catalogs
+)
+```
 
 ![Ejecución RelaX Consulta 2](./evidencias/relax-consulta-02.png)
 
-- **Correspondencia entre el SQL y la expresión algebraica:** En `sql-explorer.js`, tanto `records` como `catalogs` incluyen las columnas `catalogue_id`, `provider` e `identifier_kind` (donde `identifier_kind` es `NULL` en los catálogos de USGS); usar `JOIN catalogs c USING (catalogue_id)` traduce exactamente la reunión equitativa sobre `catalogue_id` sin descartar filas por comparaciones con `NULL`, mientras que `WHERE` corresponde a $\sigma$ y `GROUP BY` con `COUNT`/`AVG` implementa $\gamma$.
+### Correspondencia entre el SQL y la expresión algebraica
+
+1. **`WHERE r.year BETWEEN 1985 AND 2025 AND r.mag >= 4.5`:** Corresponde a la selección $\sigma$ empujada hacia la hoja `records`.
+2. **`FROM records r JOIN catalogs c USING (catalogue_id)`:** Traduce con precisión la reunión equitativa $\bowtie_{\text{catalogue\_id}}$. En el esquema completo de `sql-explorer.js`, ambas tablas comparten también la columna `identifier_kind` (que vale `NULL` en los catálogos de USGS); especificar `USING (catalogue_id)` en lugar de `NATURAL JOIN` garantiza que la reunión se realice sobre la llave primaria/foránea sin perder filas por comparaciones `NULL = NULL`.
+3. **`GROUP BY c.catalogue_id, c.label, c.provider` + `COUNT(...)`, `AVG(...)`:** Implementan los atributos de agrupación y las funciones agregadas con renombramiento (`AS`) del operador $\gamma$.
 
 ---
 
-## Consulta 3: Auditoría de catálogos sin cobertura sísmica desde 2020 ($- \circ \pi \circ \sigma$)
+## Consulta 3: Catálogos registrados sin cobertura sísmica a partir de 2020 ($- \circ \pi \circ \sigma$)
 
-- **Pregunta:** ¿Qué catálogos dados de alta en la tabla `catalogs` del observatorio no registran ningún sismo a partir del año 2020 en la tabla `records`?
+- **Pregunta:** ¿Qué catálogos dados de alta en la tabla `catalogs` del observatorio no registran ningún evento sísmico a partir del año 2020 en la tabla `records`?
+
 - **Expresión en Álgebra Relacional:**
 
 $$C_{\text{todos}} \leftarrow \pi_{\text{catalogue\_id}}(\text{catalogs})$$
@@ -150,12 +171,6 @@ $$C_{\text{todos}} \leftarrow \pi_{\text{catalogue\_id}}(\text{catalogs})$$
 $$C_{\text{recientes}} \leftarrow \pi_{\text{catalogue\_id}}\Big(\sigma_{\text{year} \ge 2020}(\text{records})\Big)$$
 
 $$\text{Resultado} = C_{\text{todos}} - C_{\text{recientes}}$$
-
-- **Sintaxis ejecutada en RelaX:**
-
-```text
-(pi catalogue_id (catalogs)) - (pi catalogue_id (sigma year >= 2020 (records)))
-```
 
 - **Árbol de operadores:**
 
@@ -169,8 +184,9 @@ $$\text{Resultado} = C_{\text{todos}} - C_{\text{recientes}}$$
                                      records
 ```
 
-- **Operador principal:** **Diferencia de Conjuntos ($-$)** apoyada en proyección con deduplicación ($\pi$). Filtra los eventos con `year >= 2020` usando el índice `records_year`, proyecta sus identificadores distintos de grado 1 y los resta del universo de `catalogs`.
-- **SQL equivalente ejecutado en la pestaña SQL del observatorio:**
+- **Operador principal:** **Diferencia de Conjuntos ($-$)** apoyada en proyección con deduplicación ($\pi$), ya que exige construir dos relaciones unarias compatibles en grado y dominio (`catalogue_id`) para restar del catálogo maestro aquellos identificadores con registros en `year >= 2020`.
+
+### Ejecución en SQLite (`Explorador SQL`)
 
 ```sql
 SELECT catalogue_id
@@ -181,7 +197,7 @@ FROM records
 WHERE year >= 2020;
 ```
 
-- **Resultado verificado (1 fila idéntica en SQLite sobre 287,936 registros y en RelaX sobre `grupo-sismos.txt`):**
+- **Resultado obtenido en SQLite (1 fila devuelta):**
 
 | `catalogue_id` |
 | :--- |
@@ -189,6 +205,16 @@ WHERE year >= 2020;
 
 ![Resultado SQL Consulta 3](./evidencias/sql-consulta-03.png)
 
+### Ejecución en RelaX
+
+```text
+(pi catalogue_id (catalogs)) - (pi catalogue_id (sigma year >= 2020 (records)))
+```
+
 ![Ejecución RelaX Consulta 3](./evidencias/relax-consulta-03.png)
 
-- **Correspondencia entre el SQL y la expresión algebraica:** El operador `EXCEPT` exige que ambas proyecciones tengan grado 1 y dominio compatible (`TEXT`), eliminando duplicados igual que la resta conjuntista $-$. El resultado comprueba directamente en la base que el paquete abierto de NRCan Canadá (`1985–2019`) concluye antes del inicio de `usgs-na-2020-2025` (`2020–2025`).
+### Correspondencia entre el SQL y la expresión algebraica
+
+1. **`SELECT catalogue_id FROM catalogs`:** Calcula la proyección izquierda $\pi_{\text{catalogue\_id}}(\text{catalogs})$.
+2. **`SELECT DISTINCT catalogue_id FROM records WHERE year >= 2020`:** Evalúa $\sigma_{\text{year} \ge 2020}(\text{records})$ usando el índice `records_year` y proyecta $\pi_{\text{catalogue\_id}}$ sin repetidos.
+3. **`EXCEPT`:** Ejecuta en SQLite la diferencia de conjuntos $-$ eliminando duplicados sobre esquemas compatibles de grado 1 (`TEXT`), aislando a `nrcan-ca-historical` (cuya cobertura empaquetada concluye el `2019-12-30`).
