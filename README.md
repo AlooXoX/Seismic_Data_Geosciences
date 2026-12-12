@@ -8,7 +8,7 @@
 
 ### 3. Artículo y exposición
 - **Referencia APA 7:** Villa Vargas, J. M., & Hurtado Avilés, G. (2026). *A browser-based seismic data observatory for detecting and comparing earthquake sequences across North American catalogues* [Manuscrito en revisión R3/R4]. GitHub. [Manuscrito R3 (PDF)](./paper/manuscript/out/Seismic_CG_manuscript_R3.pdf) · [Manuscrito R4 (PDF)](./paper/manuscript/out/Seismic_CG_manuscript_R4.pdf) · DOI de datos y código: https://doi.org/10.5281/zenodo.24361244
-- **Resumen del manuscrito y dos propuestas de mejora:** [`entrega-parcial2/articulo-y-mejoras.md`](./entrega-parcial2/articulo-y-mejoras.md)
+- **Resumen del manuscrito y dos propuestas de mejora:** [`entrega-parcial/articulo-y-mejoras.md`](./entrega-parcial/articulo-y-mejoras.md)
 - **Presentación utilizada:** [Enlace a la presentación en el repositorio del equipo](https://github.com/ZoulessAG/practica1-bd) 
 - **Aportaciones por integrante:**
   - **Alondra Quintanar Sánchez (`AlooXoX`):** Montaje local y publicación en GitHub Pages del proyecto asignado, formulación y ejecución de las tres consultas en `sql.js` y RelaX, análisis comparativo del manuscrito y propuestas de mejora, estructuración y organización para realizar el trabajo en la práctica 6-8.
