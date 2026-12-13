@@ -254,3 +254,13 @@ WHERE year >= 2020;
 **Qué se necesitaría para llegar a 3FN:** quitar `provider` e `identifier_kind` de `records` (se obtienen de `catalogs`), derivar `year` de `time` y separar `group_key → representative_key` en su propia tabla.
 
 **Observaciones:** `original_fields` guarda JSON como texto (para el modelo relacional se trata como un valor atómico). Sin agrupar copias exactas, `exact_membership` tiene 0 filas. `admin1_id` está en `NULL` en la carga por defecto.
+
+---
+
+### Relación con las consultas de la práctica 6-8
+
+| Consulta en la práctica 6-8 | Consulta actual | Qué cambió |
+| :--- | :--- | :--- |
+| Sismos de magnitud ≥ 6.0 en Oaxaca o Guerrero (σ, π, ⋈) | 1. Sismos de magnitud ≥ 7.0 en México desde 2010 (σ, π) | Se filtra por país, porque `admin1_id` (estado) está en `NULL` en la carga por defecto |
+| Total y magnitud promedio por estado (γ, ⋈) | 2. Total y magnitud promedio por catálogo (σ, ⋈, γ) | Se agrupa por catálogo y se reúne `records` con `catalogs` |
+| Estaciones sin sismos registrados (−) | 3. Catálogos sin sismos desde 2020 (−, π, σ) | El sistema actualizado no tiene tabla de estaciones |
