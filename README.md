@@ -1,20 +1,22 @@
 ## Entrega Segundo Parcial - Bases de Datos (ESCOM IPN)
 
-### 2. Proyecto Asignado (Sismos - *Seismic Data Geosciences*)
-- **Enlace al fork:** https://github/com/AlooXoX/Seismic_Data_Geosciences
-- **Vérsion estática publicada (GitHub Pages):** https://alooxox.github.i/Seismic_Data_Geosciences/
-- **Instrucciones de montaje e incidencia resuelta:** [`entrega-parcial/montaje-e-incidencias.md`](./entrega-parcial/montaje-e-incidencias.md)
-- **Archivo con las tres consultas, árboles, SQL y resultados:** [`entrega-parcial/consulta.md`](./entrega-parcial/consultas.md) · [Grupo de RelaX](./entrega-parcial/Relax/grupo-sismos.txt)
+**Proyecto asignado:** Sismos (*Seismic Data Geosciences*) · **Grupo:** 3CV2
 
-### 3. Artículo y exposición
-- **Referencia APA 7:** Villa Vargas, J. M., & Hurtado Avilés, G. (2026). *A browser-based seismic data observatory for detecting and comparing earthquake sequences across North American catalogues* [Manuscrito en revisión R3/R4]. GitHub. [Manuscrito R3 (PDF)](./paper/manuscript/out/Seismic_CG_manuscript_R3.pdf) · [Manuscrito R4 (PDF)](./paper/manuscript/out/Seismic_CG_manuscript_R4.pdf) · DOI de datos y código: https://doi.org/10.5281/zenodo.24361244
-- **Resumen del manuscrito y dos propuestas de mejora:** [`entrega-parcial/articulo-mejoras.md`](./entrega-parcial/articulo-mejoras.md)
-- **Presentación utilizada:** [Enlace a la presentación en el repositorio del equipo](https://github.com/ZoulessAG/practica1-bd) 
+**Integrantes:** Alondra Quintanar Sánchez ([`AlooXoX`](https://github.com/AlooXoX)) · Ian Andrew Aguilar García ([`ZoulessAG`](https://github.com/ZoulessAG)) · Kevin Edú Vega Treviño ([`ElSlowee`](https://github.com/ElSlowee)) · Joel Sánchez Palma ([`alcatel04`](https://github.com/alcatel04))
+
+- **Fork:** https://github.com/AlooXoX/Seismic_Data_Geosciences
+- **Sitio publicado (GitHub Pages):** https://alooxox.github.io/Seismic_Data_Geosciences/
+- **Montaje e incidencias:** [montaje-e-incidencias.md](./entrega-parcial/montaje-e-incidencias.md)
+- **Consultas y formas normales:** [consultas.md](./entrega-parcial/consultas.md) · [Grupo de RelaX](./entrega-parcial/Relax/grupo-sismos.txt)
+- **Artículo y mejoras:** [articulo-mejoras.md](./entrega-parcial/articulo-mejoras.md)
+- **Diapositivas del equipo:** PENDIENTE (pegar enlace de Canva/Slides o `./entrega-parcial/presentacion-equipo.pdf`)
+- **Referencia APA 7 (R3):** Villa Vargas, J. M., & Hurtado Avilés, G. (2026). *A browser-based seismic data observatory for detecting and comparing earthquake sequences across North American catalogues* [Manuscrito en revisión]. GitHub. https://github.com/gabrielhuav/Seismic_Data_Geosciences/blob/main/paper/manuscript/out/Seismic_CG_manuscript_R3.pdf · [PDF en este fork](./paper/manuscript/out/Seismic_CG_manuscript_R3.pdf) · Datos y código: https://doi.org/10.5281/zenodo.24361244
+
 - **Aportaciones por integrante:**
   - **Alondra Quintanar Sánchez (`AlooXoX`):** Montaje local y publicación en GitHub Pages del proyecto asignado, formulación y ejecución de las tres consultas en `sql.js` y RelaX, análisis comparativo del manuscrito y propuestas de mejora, estructuración y organización para realizar el trabajo en la práctica 6-8.
-  - **Ian Andrew Aguilar García (`ZoulessAG`):** Actualización de la aplicación web de *CitasMed* con soporte clínico y modo híbrido (GitHub Pages / conexión en vivo de 'localhost'), además de la integración de normalización, álgebra relacional, contenedor *runner* en Docker y fromato matemático LaTeX de la práctica integrada 6-8 
+  - **Ian Andrew Aguilar García (`ZoulessAG`):** Actualización de la aplicación web de *CitasMed* con soporte clínico y modo híbrido (GitHub Pages / conexión en vivo de `localhost`), además de la integración de normalización, álgebra relacional, contenedor *runner* en Docker y formato matemático LaTeX de la práctica integrada 6-8 
   - **Kevin Edú Vega Treviño (`ElSlowee`):** Realización de consultas SQL/algebra, apoyo en la presentación para exposición del equipo.
-  - **Joel Sánchez Palma (`alcatel04`):** Apoyo a la elaboración de la presentación del proyecto propio y asignado en infromación y diseño visual.
+  - **Joel Sánchez Palma (`alcatel04`):** Apoyo a la elaboración de la presentación del proyecto propio y asignado en información y diseño visual.
 
 ---
 
