@@ -47,11 +47,11 @@ Y proceda abrir desde su navegador http://127.0.0.1:8787/
 * **Causa:** El archivo `.github/workflows/pages.yml` utiliza únicamente el disparador manual `on: workflow_dispatch:` y publica solo el directorio `system/dist`.
 * **Cómo se resolvió:** Se cambió la fuente de GitHub Pages a *GitHub Actions* y se lanzó manualmente el workflow `Publish seismic explorer` hasta completar los trabajos `validate` y `deploy`.
   
-![Evidencia] (./evidencias/incidencia-01.png)
+![Evidencia](./evidencias/incidencia-02.png)
 
 ### Incidencia 2: Error `ValueError` en Windows al verificar activos comprimidos
 * **Qué intentó ejecutarse:** `python scripts/build_transport_assets.py --verify-only`.
 * **Punto de fallo y mensaje:** Falló en la línea 37 dentro de `build()` con `ValueError` al recomprimir en memoria los activos `.gz` en Windows, debido a diferencias locales de saltos de línea (`CRLF`) / compresión `zlib`.
 * **Cómo se diagnosticó y resolvió:** Se comprobó con `python scripts/build_catalogs.py --verify-only` que los 4 catálogos originales mantenían sus hashes SHA-256 intactos, se verificó el cargador con Node.js (`node tests/test_sql_explorer.cjs`) y se levantó `system/dist` sin sobrescribir los `.gz` para conservar intacta la validación en Ubuntu de GitHub Actions.
 
-![Evidencia] (evidencia)
+![Evidencia](./evidencias/incidencia-01.png)
