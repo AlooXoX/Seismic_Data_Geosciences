@@ -8,7 +8,9 @@
 
 ## 1. Referencia bibliográfica en formato APA 7
 
-Villa Vargas, J. M., & Hurtado Avilés, G. (2026). *A browser-based seismic data observatory for detecting and comparing earthquake sequences across North American catalogues* [Manuscrito científico]. GitHub. https://github.com/gabrielhuav/Seismic_Data_Geosciences/blob/main/paper/manuscript/out/Seismic_CG_manuscript_R3.pdf (Código y paquete de datos preservado en Zenodo: https://doi.org/10.5281/zenodo.24361244)
+Villa Vargas, J. M., & Hurtado Avilés, G. (2026). *A browser-based seismic data observatory for detecting and comparing earthquake sequences across North American catalogues* [Manuscrito científico]. GitHub. https://github.com/gabrielhuav/Seismic_Data_Geosciences/blob/main/paper/manuscript/out/Seismic_CG_manuscript_R3.pdf
+
+**Versión de código y datos citada:** commit `87dc5d3` del observatorio y depósito Zenodo https://doi.org/10.5281/zenodo.24361244, ambos indicados en el manuscrito R3.
 
 ![Portada del manuscrito R3](./evidencias/manuscrito-r3.png)
 
