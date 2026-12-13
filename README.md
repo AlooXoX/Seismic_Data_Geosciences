@@ -2,7 +2,12 @@
 
 **Proyecto asignado:** Sismos (*Seismic Data Geosciences*) · **Grupo:** 3CV2
 
-**Integrantes:** Alondra Quintanar Sánchez ([`AlooXoX`](https://github.com/AlooXoX)) · Ian Andrew Aguilar García ([`ZoulessAG`](https://github.com/ZoulessAG)) · Kevin Edú Vega Treviño ([`ElSlowee`](https://github.com/ElSlowee)) · Joel Sánchez Palma ([`alcatel04`](https://github.com/alcatel04))
+| Team Member | Student ID | GitHub Handle | Individual Report |
+| :--- | :--- | :--- | :--- |
+| Ian Andrew Aguilar García | `2026630300` | `ZoulessAG` | [levantamiento individual) |
+| Joel Sánchez Palma | `2026630122` | `alcatel04` | [levantamiento individual) |
+| Alondra Quintanar Sánchez | `2026630237` | `AlooXoX` | ![levantamiento individual](./entrega-parcial/evidencias/levantamiento.png) |
+| Kevin Edú Vega Treviño | `2026630108` | `ElSlowee` | [levantamiento individual) |
 
 - **Fork:** https://github.com/AlooXoX/Seismic_Data_Geosciences
 - **Sitio publicado (GitHub Pages):** https://alooxox.github.io/Seismic_Data_Geosciences/
