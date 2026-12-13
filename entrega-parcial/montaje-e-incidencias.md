@@ -36,6 +36,7 @@ python -m http.server 8787 --bind 127.0.0.1 --directory system/dist
 ```
 
 Y proceda abrir desde su navegador http://127.0.0.1:8787/
+![Sistema corriendo en entorno local](./evidencias/levantamiento.png)
 
 ---
 

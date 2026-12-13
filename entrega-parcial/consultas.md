@@ -8,7 +8,7 @@ Al activar los **4 catálogos conservados (287,936 registros de origen)** en el 
 - **`records` (287,936 filas, 21 columnas, PK `row_no`, FK `catalogue_id` → `catalogs`):** `row_no`, `record_key`, `catalogue_id`, `event_id`, `time`, `year`, `latitude`, `longitude`, `mag`, `mag_type`, `depth_km`, `country_id`, `admin1_id`, `provider`, `location_source`, `mag_source`, `place`, `identifier_kind`, `original_fields`, `exact_group_key`, `source_record_count`.
 - **`exact_membership` (5 columnas, PK `member_key`, FK `catalogue_id` → `catalogs`):** membresía de grupos cuando se colapsan copias exactas.
 
-Para la verificación en **RelaX**, se utiliza el archivo [`Relax/grupo-sismos.txt`](./Relax/grupo-sismos.txt), extraído de los paquetes de `system/dist/` con las 4 tuplas reales de `catalogs` y 27 tuplas reales de `records`. Entre las tres consultas se cubren **selección ($\sigma$)**, **proyección ($\pi$)**, **reunión ($\bowtie$)**, **agrupación con agregación ($\gamma$)** y **diferencia de conjuntos ($-$)**.
+Para la verificación en **RelaX**, se utiliza el archivo [`Relax/grupo-sismos.txt`](./Relax/grupo-sismos.txt), extraído de los paquetes de `system/dist/` con las 4 tuplas reales de `catalogs` (4 de sus 8 columnas) y 27 tuplas reales de `records` (8 de sus 21 columnas). Entre las tres consultas se cubren **selección ($\sigma$)**, **proyección ($\pi$)**, **reunión ($\bowtie$)**, **agrupación con agregación ($\gamma$)** y **diferencia de conjuntos ($-$)**.
 
 ---
 
@@ -129,16 +129,23 @@ GROUP BY c.catalogue_id, c.label, c.provider
 ORDER BY total_sismos DESC;
 ```
 
-- **Resultados obtenidos:** Tanto en el **Explorador SQL** (que evalúa la agregación sobre la selección completa de 287,936 registros) como en **RelaX** (sobre las 27 tuplas reales de muestra) se obtienen **4 filas**, una por cada catálogo registrado en `catalogs`:
+- **Resultado en el Explorador SQL (4 filas, sobre los 287,936 registros):**
 
-| `catalogue_id` | `label` | `provider` | `total_sismos` (muestra RelaX) | `promedio_mag` (muestra RelaX) |
+| `catalogue_id` | `label` | `provider` | `total_sismos` | `promedio_mag` |
 | :--- | :--- | :--- | ---: | ---: |
-| `usgs-mx-historical` | `Mexico region · paper snapshot` | `usgs` | 8 | 7.2625 |
-| `usgs-na-2020-2025` | `North America · 2020–2025` | `usgs` | 4 | 6.65 |
-| `ssn-mx-historical` | `Mexico · direct SSN · 1900–2026` | `ssn` | 4 | 7.225 |
-| `nrcan-ca-historical` | `Canada and surroundings · 1985–2019` | `nrcan` | 1 | 5.1 |
+| `ssn-mx-historical` | `Mexico · direct SSN · 1900–2026` | `ssn` | 6338 | 4.7970 |
+| `usgs-mx-historical` | `Mexico region · paper snapshot` | `usgs` | 4269 | 4.8964 |
+| `usgs-na-2020-2025` | `North America · 2020–2025` | `usgs` | 2114 | 4.9006 |
+| `nrcan-ca-historical` | `Canada and surroundings · 1985–2019` | `nrcan` | 1081 | 4.9240 |
 
-*(La tabla exacta con los conteos globales sobre los 287,936 registros en SQLite se muestra directamente en la captura inferior del Explorador SQL).*
+- **Resultado en RelaX (4 filas, sobre la muestra de 27 registros):** los valores difieren porque la muestra no es la base completa.
+
+| `catalogue_id` | `total_sismos` | `promedio_mag` |
+| :--- | ---: | ---: |
+| `usgs-mx-historical` | 8 | 7.2625 |
+| `usgs-na-2020-2025` | 4 | 6.65 |
+| `ssn-mx-historical` | 4 | 7.225 |
+| `nrcan-ca-historical` | 1 | 5.1 |
 
 ![Resultado SQL Consulta 2](./evidencias/sql-consulta-02.png)
 
@@ -155,7 +162,7 @@ gamma catalogue_id, label, provider; count(record_key)->total_sismos, avg(mag)->
 ### Correspondencia entre el SQL y la expresión algebraica
 
 1. **`WHERE r.year BETWEEN 1985 AND 2025 AND r.mag >= 4.5`:** Corresponde a la selección $\sigma$ empujada hacia la hoja `records`.
-2. **`FROM records r JOIN catalogs c USING (catalogue_id)`:** Traduce con precisión la reunión equitativa $\bowtie_{\text{catalogue\_id}}$. En el esquema completo de `sql-explorer.js`, ambas tablas comparten también la columna `identifier_kind` (que vale `NULL` en los catálogos de USGS); especificar `USING (catalogue_id)` en lugar de `NATURAL JOIN` garantiza que la reunión se realice sobre la llave primaria/foránea sin perder filas por comparaciones `NULL = NULL`.
+2. **`FROM records r JOIN catalogs c USING (catalogue_id)`:** Traduce la reunión $\bowtie_{\text{catalogue\_id}}$. En el esquema completo, ambas tablas comparten además `provider` e `identifier_kind`, así que un `NATURAL JOIN` compararía las tres columnas; `USING (catalogue_id)` hace explícito que la reunión es por la llave foránea. En la muestra de RelaX la única columna común es `catalogue_id`, por lo que `join` natural es equivalente.
 3. **`GROUP BY c.catalogue_id, c.label, c.provider` + `COUNT(...)`, `AVG(...)`:** Implementan los atributos de agrupación y las funciones agregadas con renombramiento (`AS`) del operador $\gamma$.
 
 ---
@@ -218,3 +225,32 @@ WHERE year >= 2020;
 1. **`SELECT catalogue_id FROM catalogs`:** Calcula la proyección izquierda $\pi_{\text{catalogue\_id}}(\text{catalogs})$.
 2. **`SELECT DISTINCT catalogue_id FROM records WHERE year >= 2020`:** Evalúa $\sigma_{\text{year} \ge 2020}(\text{records})$ usando el índice `records_year` y proyecta $\pi_{\text{catalogue\_id}}$ sin repetidos.
 3. **`EXCEPT`:** Ejecuta en SQLite la diferencia de conjuntos $-$ eliminando duplicados sobre esquemas compatibles de grado 1 (`TEXT`), aislando a `nrcan-ca-historical` (cuya cobertura empaquetada concluye el `2019-12-30`).
+
+---
+
+## Normalización del almacén
+
+![Esquema relacional y formas normales](./evidencias/modelo-normalizacion.png)
+
+| Tabla | Llaves candidatas | Forma normal | Razón |
+| :--- | :--- | :--- | :--- |
+| `catalogs` | `catalogue_id` | 3FN / BCNF | Todo determinante es llave: cada atributo describe directamente al catálogo. |
+| `exact_membership` | `member_key`; (`catalogue_id`, `source_event_id`) | 2FN | No hay dependencias parciales sobre atributos no primos, pero existe la transitiva `member_key → group_key → representative_key`. |
+| `records` | `row_no`; `record_key` | 2FN (desnormalizada) | Las llaves son de un solo atributo, así que no hay dependencias parciales; hay dependencias transitivas vía `catalogue_id` y `time`. |
+
+**Dependencias funcionales que se conservan**
+
+- `catalogs`: $catalogue\_id \to label, provider, snapshot, source\_hash, manifest\_hash, identifier\_kind, depth\_unit$
+- `records`: $row\_no \to$ todos los atributos; $record\_key \to$ todos los atributos
+- `records` (transitivas): $catalogue\_id \to provider, identifier\_kind$; $time \to year$
+- `exact_membership`: $member\_key \to group\_key, catalogue\_id, source\_event\_id$; $group\_key \to representative\_key$
+
+**Por qué está desnormalizado**
+
+- La base se reconstruye en memoria en cada sesión y queda en `PRAGMA query_only = ON`, por lo que no hay anomalías de actualización provocadas por el usuario.
+- Repetir `provider` e `identifier_kind` en `records` permite consultar sin `JOIN` en WebAssembly.
+- Cada fila conserva su origen (`original_fields`, `catalogue_id`), lo que facilita la trazabilidad.
+
+**Qué se necesitaría para llegar a 3FN:** quitar `provider` e `identifier_kind` de `records` (se obtienen de `catalogs`), derivar `year` de `time` y separar `group_key → representative_key` en su propia tabla.
+
+**Observaciones:** `original_fields` guarda JSON como texto (para el modelo relacional se trata como un valor atómico). Sin agrupar copias exactas, `exact_membership` tiene 0 filas. `admin1_id` está en `NULL` en la carga por defecto.
