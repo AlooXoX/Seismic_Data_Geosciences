@@ -5,13 +5,14 @@
 | Team Member | Student ID | GitHub Handle | Individual Report |
 | :--- | :--- | :--- | :--- |
 | Ian Andrew Aguilar García | `2026630300` | `ZoulessAG` | ![levantamiento individual](./entrega-parcial/evidencias/Levantamiento-Andrew.jpeg) |
-| Joel Sánchez Palma | `2026630122` | `alcatel04` | [levantamiento individual] |
+| Joel Sánchez Palma | `2026630122` | `alcatel04` | ![levantamiento individual](./entrega-parcial/evidencias/Levantamiento-Joel.jpeg) |
 | Alondra Quintanar Sánchez | `2026630237` | `AlooXoX` | ![levantamiento individual](./entrega-parcial/evidencias/levantamiento.png) |
-| Kevin Edú Vega Treviño | `2026630108` | `ElSlowee` | [levantamiento individual) |
+| Kevin Edú Vega Treviño | `2026630108` | `ElSlowee` | ![levantamiento individual](./entrega-parcial/evidencias/Levantamiento-Kevin.jpeg) |
 
 - **Fork:** https://github.com/AlooXoX/Seismic_Data_Geosciences
 - **Sitio publicado (GitHub Pages):** https://alooxox.github.io/Seismic_Data_Geosciences/
 - **Montaje e incidencias:** [montaje-e-incidencias.md](./entrega-parcial/montaje-e-incidencias.md)
+- **Mejoras implementadas:** [montaje-e-incidencias.md](./entrega-parcial/mejoras-implementadas.md)
 - **Consultas y formas normales:** [consultas.md](./entrega-parcial/consultas.md) · [Grupo de RelaX](./entrega-parcial/Relax/grupo-sismos.txt)
 - **Artículo y mejoras:** [articulo-mejoras.md](./entrega-parcial/articulo-mejoras.md)
 - **Diapositivas del equipo:** PENDIENTE (pegar enlace de Canva/Slides o `./entrega-parcial/presentacion-equipo.pdf`)
