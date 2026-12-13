@@ -12,7 +12,7 @@
 - **Fork:** https://github.com/AlooXoX/Seismic_Data_Geosciences
 - **Sitio publicado (GitHub Pages):** https://alooxox.github.io/Seismic_Data_Geosciences/
 - **Montaje e incidencias:** [montaje-e-incidencias.md](./entrega-parcial/montaje-e-incidencias.md)
-- **Mejoras implementadas:** [montaje-e-incidencias.md](./entrega-parcial/mejoras-implementadas.md)
+- **Mejoras implementadas:** [mejoras-implementadass.md](./entrega-parcial/mejoras-implementadas.md)
 - **Consultas y formas normales:** [consultas.md](./entrega-parcial/consultas.md) · [Grupo de RelaX](./entrega-parcial/Relax/grupo-sismos.txt)
 - **Artículo y mejoras:** [articulo-mejoras.md](./entrega-parcial/articulo-mejoras.md)
 - **Diapositivas del equipo:** PENDIENTE (pegar enlace de Canva/Slides o `./entrega-parcial/presentacion-equipo.pdf`)
