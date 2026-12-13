@@ -47,7 +47,7 @@ Y proceda abrir desde su navegador http://127.0.0.1:8787/
 * **Causa:** El archivo `.github/workflows/pages.yml` utiliza únicamente el disparador manual `on: workflow_dispatch:` y publica solo el directorio `system/dist`.
 * **Cómo se resolvió:** Se cambió la fuente de GitHub Pages a *GitHub Actions* y se lanzó manualmente el workflow `Publish seismic explorer` hasta completar los trabajos `validate` y `deploy`.
   
-![Evidencia] (evidencia)
+![Evidencia] (./evidencias/incidencia-01.png)
 
 ### Incidencia 2: Error `ValueError` en Windows al verificar activos comprimidos
 * **Qué intentó ejecutarse:** `python scripts/build_transport_assets.py --verify-only`.
