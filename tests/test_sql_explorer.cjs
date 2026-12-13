@@ -59,6 +59,49 @@ async function main(){
     for(const members of [[],payload.exact_membership.slice(0,1),[payload.exact_membership[0],{...payload.exact_membership[1],representative_key:'missing'}]])await assert.rejects(Q.createDatabase(SQL,{...payload,exact_membership:members}),e=>e.code==='SQL_DATA');
     await assert.rejects(Q.createDatabase(SQL,{...payload,records:[{...payload.records[0],source_record_count:0}]}),e=>e.code==='SQL_DATA');
   });
+  await test('Mejora 1: dimensions (countries, admin1_regions), candidate_pairs and composite index work on all 287,936 records',async()=>{
+    const registry=JSON.parse(fs.readFileSync('system/dist/data/catalogs.json','utf8'));
+    const cidx=JSON.parse(fs.readFileSync('system/dist/data/country-index.json','utf8'));
+    const aidx=JSON.parse(fs.readFileSync('system/dist/data/admin1-index.json','utf8'));
+    const cand=JSON.parse(fs.readFileSync('system/dist/sequences/data/candidates_3_5.json','utf8'));
+    const countries=cidx.regions.map(r=>({country_id:r.id,name_es:r.label.es,name_en:r.label.en}));
+    const admin1_regions=[
+      ...aidx.regions.map(r=>({admin1_id:r.id,country_id:r.country_id,region_name:r.label.es})),
+      ...aidx.special_regions.map(r=>({admin1_id:r.id,country_id:null,region_name:r.label.es}))
+    ];
+    const records=[];
+    for(const c of registry.catalogs){
+      const pack=JSON.parse(fs.readFileSync('system/dist/'+c.events_url,'utf8'));
+      const cIds=cidx.catalogs[c.id].country_ids,aIds=aidx.catalogs[c.id].admin1_ids;
+      for(let i=0;i<pack.rows.length;i++){
+        const e=Object.fromEntries(pack.fields.map((k,j)=>[k,pack.rows[i][j]]));
+        records.push({record_key:c.id+'~'+e.id,catalogue_id:c.id,event_id:c.identifier_kind==='derived_row_key'?null:e.id,
+          time:e.time,year:Number(e.time.slice(0,4)),latitude:e.latitude,longitude:e.longitude,mag:e.mag,
+          mag_type:e.magType??null,depth_km:c.provider==='nrcan'?null:e.depth,country_id:cIds[i],admin1_id:aIds[i],provider:c.provider});
+      }
+    }
+    const full=await Q.createDatabase(SQL,{key:'full-287936',records,catalogs:registry.catalogs,countries,admin1_regions,candidate_pairs:cand.pairs});
+    assert.equal(full.metadata.recordCount,287936);
+    assert.equal(full.metadata.countryCount,50);
+    assert.equal(full.metadata.admin1Count,747);
+    assert.equal(full.metadata.candidatePairCount,2989);
+    // Verificacion 1: PRAGMA foreign_key_check y JOIN geografico sin claves huerfanas
+    const fkCheck=full.db.exec('PRAGMA foreign_key_check;');
+    assert.equal(fkCheck.length,0,'Zero foreign-key violations across 287,936 records and dimensions');
+    const joined=Q.execute(full.db,"SELECT c.name_es, a.region_name, COUNT(*) AS n FROM records r JOIN admin1_regions a USING (admin1_id) JOIN countries c ON c.country_id = r.country_id WHERE r.country_id='MEX' GROUP BY c.name_es, a.region_name ORDER BY n DESC");
+    assert(joined.rows.length>=30 && joined.rows[0][0]==='M\u00e9xico');
+    assert.equal(Q.execute(full.db,'SELECT COUNT(*) FROM records r JOIN admin1_regions a USING (admin1_id) JOIN countries c ON c.country_id = r.country_id').rows[0][0],287936);
+    // Verificacion 2: 2,989 pares candidatos, delta_mag medio ~ +0.130 y 889 con M >= 4.5 en ambas fuentes
+    const pairsAgg=Q.execute(full.db,'SELECT COUNT(*), AVG(p.delta_mag), SUM(CASE WHEN s.mag>=4.5 AND u.mag>=4.5 THEN 1 ELSE 0 END) FROM candidate_pairs p JOIN records s ON s.record_key=p.ssn_record_key JOIN records u ON u.record_key=p.usgs_record_key').rows[0];
+    assert.equal(pairsAgg[0],2989);
+    assert(Math.abs(pairsAgg[1]-0.130)<0.002,'Mean SSN - ComCat delta_mag ~ +0.130');
+    assert.equal(pairsAgg[2],889);
+    // Verificacion 3: EXPLAIN QUERY PLAN confirma uso del indice compuesto records_country_year_mag
+    const plan=full.db.exec("EXPLAIN QUERY PLAN SELECT record_key, catalogue_id, year, mag, depth_km FROM records WHERE country_id='MEX' AND year>=2010 AND mag>=7.0");
+    const detail=JSON.stringify(plan);
+    assert(detail.includes('records_country_year_mag'),'Query planner uses records_country_year_mag: '+detail);
+    full.db.close();
+  });
   console.log(JSON.stringify({passed:checks}));
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

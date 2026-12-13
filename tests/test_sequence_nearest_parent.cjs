@@ -29,4 +29,11 @@ assert.throws(()=>nn.search([row(1,0,0),row(0,0,0)]));
 assert.throws(()=>nn.search([{...row(0,15,-94),sin_lat:0}]));
 assert.throws(()=>nn.search([{...row(0,0,0),sin_lat:0,cos_lat:1,lon_rad:0,xyz:[0,1,0]}]),/disagrees/);
 assert.equal(nn.cosineDifference(0),1);
+{
+  const stratSample = fixtures[4];
+  const regime = {floorMag: 4.5, splitMag: 5.2, wLow: 1.3265675928192793, wHigh: 0.95};
+  const refS = nn.search(stratSample, {backend: 'reference', wRegime: regime});
+  const kdS = nn.search(stratSample, {backend: 'kd', wRegime: regime});
+  for (const k of ['ids', 'parent', 'eta', 'dt', 'distance', 'tn', 'rn', 'logEta', 'logProduct']) assert.deepEqual(kdS[k], refS[k], 'stratified ' + k);
+}
 console.log('Sequence nearest-parent: exhaustive/index parity, boundaries, zeros, canonical input checks PASS ('+fixtures.length+' fixtures)');

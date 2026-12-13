@@ -1,0 +1,143 @@
+{
+  "status": "PASS",
+  "experiment_1_synthetic_ETAS_60": {
+    "catalogues_evaluated": 60,
+    "regimes": "30 Poisson (nu=0.0) + 30 clustered ETAS (nu=0.6)",
+    "apparent_b_weight_w": 1.2549,
+    "stratified_regime": {
+      "floorMag": 4.4,
+      "splitMag": 5.0,
+      "wLow": 1.2549,
+      "wHigh": 0.9
+    },
+    "bipartite_ambiguous_matching": {
+      "ambiguous_true_events": 528,
+      "before_rigid_accuracy_pct": 96.02,
+      "after_uncertainty_weighted_accuracy_pct": 96.78,
+      "confidence_tiers_assigned": {
+        "alta": 23287,
+        "media": 607,
+        "borde_de_ventana": 143
+      }
+    },
+    "sequence_recovery_ARI_all_60": {
+      "before_mean_ARI": 0.2905,
+      "after_mean_ARI": 0.3076,
+      "delta_ARI": 0.0171
+    },
+    "sequence_recovery_ARI_clustered_ETAS_30": {
+      "before_mean_ARI": 0.581,
+      "after_mean_ARI": 0.6152,
+      "delta_ARI": 0.0342
+    }
+  },
+  "experiment_2_mexico_SSN_ComCat": {
+    "comcat_uncertainty_metadata": {
+      "usgs_cohort_3_5_rows": 3945,
+      "rows_with_horizontalError": 3945,
+      "median_horizontalError_km": 5.4,
+      "max_horizontalError_km": 16.7,
+      "ambiguous_bipartite_components_3_5": 17,
+      "total_pairs_3_5": 2989,
+      "reassigned_pairs_in_ambiguous_components": 0,
+      "confidence_tiers_3_5": {
+        "media": 1033,
+        "borde_de_ventana": 363,
+        "alta": 1593
+      },
+      "confidence_tiers_4_5": {
+        "alta": 376,
+        "media": 376,
+        "borde_de_ventana": 137
+      }
+    },
+    "ssn_stratified_calibration_2016_2020": {
+      "w_moderate_4_5_to_5_2": 1.3266,
+      "w_major_above_5_2": 0.95,
+      "fitted_threshold_log10": -5.416477
+    },
+    "comparison_M_ge_4_5": {
+      "before_apparent_b_rigid": {
+        "full_2016_2025": {
+          "n": 889,
+          "role_agreement_pct": 51.52,
+          "cohen_kappa": 0.2645,
+          "ARI": 0.1461,
+          "representative_jaccard": 0.3119
+        },
+        "temporal_2021_2025": {
+          "n": 382,
+          "role_agreement_pct": 37.17,
+          "cohen_kappa": 0.1533,
+          "ARI": 0.0136,
+          "representative_jaccard": 0.2909
+        },
+        "max_ssn_family_size": 955,
+        "tehuantepec_2017_family_size": 955,
+        "tehuantepec_2017_active_years": [
+          "2017",
+          "2018",
+          "2019",
+          "2020",
+          "2021",
+          "2022",
+          "2023",
+          "2024",
+          "2025"
+        ]
+      },
+      "reference_uniform_w1_rigid": {
+        "full_2016_2025": {
+          "n": 889,
+          "role_agreement_pct": 86.84,
+          "cohen_kappa": 0.7648,
+          "ARI": 0.9258,
+          "representative_jaccard": 0.413
+        },
+        "temporal_2021_2025": {
+          "n": 382,
+          "role_agreement_pct": 84.29,
+          "cohen_kappa": 0.6793,
+          "ARI": 0.7909,
+          "representative_jaccard": 0.4
+        },
+        "max_ssn_family_size": 292,
+        "tehuantepec_2017_family_size": 292,
+        "tehuantepec_2017_active_years": [
+          "2017",
+          "2018",
+          "2019",
+          "2020",
+          "2023",
+          "2024"
+        ]
+      },
+      "after_mejora_2_stratified_uncertainty": {
+        "full_2016_2025": {
+          "n": 889,
+          "role_agreement_pct": 87.4,
+          "cohen_kappa": 0.7745,
+          "ARI": 0.9389,
+          "representative_jaccard": 0.437
+        },
+        "temporal_2021_2025": {
+          "n": 382,
+          "role_agreement_pct": 84.55,
+          "cohen_kappa": 0.6836,
+          "ARI": 0.7934,
+          "representative_jaccard": 0.4265
+        },
+        "max_ssn_family_size": 285,
+        "tehuantepec_2017_family_size": 285,
+        "tehuantepec_2017_active_years": [
+          "2017",
+          "2018",
+          "2019",
+          "2020",
+          "2023",
+          "2024"
+        ]
+      }
+    }
+  }
+}

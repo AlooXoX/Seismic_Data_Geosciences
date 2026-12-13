@@ -9,11 +9,12 @@
   ]);
   const catalogColumns=Object.freeze([['catalogue_id','TEXT'],['label','TEXT'],['provider','TEXT'],['snapshot','TEXT'],['source_hash','TEXT'],['manifest_hash','TEXT'],['identifier_kind','TEXT'],['depth_unit','TEXT']]);
   const memberColumns=Object.freeze(['group_key','representative_key','member_key','catalogue_id','source_event_id']);
+  const countryColumns=Object.freeze([['country_id','TEXT'],['name_es','TEXT'],['name_en','TEXT']]);
+  const admin1Columns=Object.freeze([['admin1_id','TEXT'],['country_id','TEXT'],['region_name','TEXT']]);
+  const candidatePairColumns=Object.freeze([['pair_id','INTEGER'],['ssn_record_key','TEXT'],['usgs_record_key','TEXT'],['delta_time_s','REAL'],['distance_km','REAL'],['delta_mag','REAL']]);
   const error=(message,code)=>Object.assign(new Error(message),{code});
   const copy=value=>JSON.parse(JSON.stringify(value??null));
 
-  // A scanner, rather than splitting on semicolons, preserves literal strings and
-  // comments. SQLite query_only and the derived-table wrapper are additional guards.
   function validateSQL(input){
     if(typeof input!=='string'||!input.trim())throw error('Enter one SELECT query.','SQL_INVALID');
     if(input.length>20000)throw error('SQL is limited to 20,000 characters.','SQL_INVALID');
@@ -65,15 +66,54 @@
     source.manifest_hash=row.manifest_hash??row.manifest_sha256;
     return catalogColumns.map(([name,type])=>scalar(source[name],type));
   }
+  function projectCountry(row){
+    const id=row?.country_id??row?.id;
+    if(!id)throw error('Country identity is missing.','SQL_DATA');
+    const nameEs=row.name_es??row.label?.es??row.label?.en??id;
+    const nameEn=row.name_en??row.label?.en??row.label?.es??id;
+    return [scalar(id,'TEXT'),scalar(nameEs,'TEXT'),scalar(nameEn,'TEXT')];
+  }
+  function projectAdmin1(row){
+    const id=row?.admin1_id??row?.id;
+    if(!id)throw error('Admin1 identity is missing.','SQL_DATA');
+    const countryId=row.country_id??null;
+    const regionName=row.region_name??row.label?.es??row.label?.en??id;
+    return [scalar(id,'TEXT'),scalar(countryId,'TEXT'),scalar(regionName,'TEXT')];
+  }
+  function projectCandidatePair(row,index){
+    const pairId=row?.pair_id??(index+1);
+    const ssnKey=row?.ssn_record_key??row?.ssn;
+    const usgsKey=row?.usgs_record_key??row?.usgs;
+    if(!ssnKey||!usgsKey)throw error('Candidate pair keys are required.','SQL_DATA');
+    const dt=row.delta_time_s!==undefined?row.delta_time_s:(row.delta_seconds!==undefined&&row.delta_seconds!==null?Number(row.delta_seconds):null);
+    const dist=row.distance_km!==undefined&&row.distance_km!==null?Number(row.distance_km):null;
+    const dm=row.delta_mag!==undefined?row.delta_mag:(row.delta_m!==undefined&&row.delta_m!==null?Number(row.delta_m):null);
+    return [scalar(pairId,'INTEGER'),scalar(ssnKey,'TEXT'),scalar(usgsKey,'TEXT'),scalar(dt,'REAL'),scalar(dist,'REAL'),scalar(dm,'REAL')];
+  }
   async function createDatabase(SQL,payload,onProgress=()=>{}){
     if(!payload||!Array.isArray(payload.records)||!Array.isArray(payload.catalogs))throw error('The query snapshot is unavailable.','SQL_DATA');
+    const countries=payload.countries??[],admin1Regions=payload.admin1_regions??[],candidatePairs=payload.candidate_pairs??[];
+    if(!Array.isArray(countries)||!Array.isArray(admin1Regions)||!Array.isArray(candidatePairs))throw error('Invalid auxiliary relational tables.','SQL_DATA');
+    const hasCountries=countries.length>0,hasAdmin1=admin1Regions.length>0;
     const db=new SQL.Database(),started=Date.now();
     try{
       db.run('PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=ON;');
+      db.run('CREATE TABLE countries (country_id TEXT PRIMARY KEY, name_es TEXT, name_en TEXT);');
+      db.run('CREATE TABLE admin1_regions (admin1_id TEXT PRIMARY KEY, country_id TEXT, region_name TEXT'+(hasCountries?', FOREIGN KEY(country_id) REFERENCES countries(country_id)':'')+');');
+      db.run('CREATE TABLE candidate_pairs (pair_id INTEGER PRIMARY KEY, ssn_record_key TEXT, usgs_record_key TEXT, delta_time_s REAL, distance_km REAL, delta_mag REAL);');
       db.run('CREATE TABLE catalogs ('+catalogColumns.map(([name,type])=>name+' '+type+(name==='catalogue_id'?' PRIMARY KEY':'')).join(',')+');');
-      db.run('CREATE TABLE records ('+recordColumns.map(([name,type])=>name+' '+type+(name==='row_no'?' PRIMARY KEY':'')).join(',')+', FOREIGN KEY(catalogue_id) REFERENCES catalogs(catalogue_id));');
+      const recordFks=['FOREIGN KEY(catalogue_id) REFERENCES catalogs(catalogue_id)'];
+      if(hasCountries)recordFks.push('FOREIGN KEY(country_id) REFERENCES countries(country_id)');
+      if(hasAdmin1)recordFks.push('FOREIGN KEY(admin1_id) REFERENCES admin1_regions(admin1_id)');
+      db.run('CREATE TABLE records ('+recordColumns.map(([name,type])=>name+' '+type+(name==='row_no'?' PRIMARY KEY':'')).join(',')+', '+recordFks.join(', ')+');');
       db.run('CREATE TABLE exact_membership ('+memberColumns.map(name=>name+' TEXT NOT NULL'+(name==='member_key'?' PRIMARY KEY':'')).join(',')+', FOREIGN KEY(catalogue_id) REFERENCES catalogs(catalogue_id));');
       db.run('BEGIN');
+      const countryStmt=db.prepare('INSERT INTO countries VALUES(?,?,?)');
+      try{for(const row of countries)countryStmt.run(projectCountry(row));}finally{countryStmt.free();}
+      const admin1Stmt=db.prepare('INSERT INTO admin1_regions VALUES(?,?,?)');
+      try{for(const row of admin1Regions)admin1Stmt.run(projectAdmin1(row));}finally{admin1Stmt.free();}
+      const pairStmt=db.prepare('INSERT INTO candidate_pairs VALUES(?,?,?,?,?,?)');
+      try{for(let i=0;i<candidatePairs.length;i++)pairStmt.run(projectCandidatePair(candidatePairs[i],i));}finally{pairStmt.free();}
       const catalog=db.prepare('INSERT INTO catalogs VALUES('+catalogColumns.map(()=>'?').join(',')+')');
       try{for(const row of payload.catalogs)catalog.run(projectCatalog(row));}finally{catalog.free();}
       const insert=db.prepare('INSERT INTO records VALUES('+recordColumns.map(()=>'?').join(',')+')');
@@ -100,12 +140,20 @@
         if(observed.get(key)?.size!==row.source_record_count||!observed.get(key).has(key))throw error('Incomplete exact-copy membership.','SQL_DATA');
       }
       db.run('COMMIT');
-      db.run('CREATE INDEX records_catalogue ON records(catalogue_id); CREATE INDEX records_year ON records(year);');
+      if(payload.compositeIndex!==false){
+        db.run('CREATE INDEX records_catalogue ON records(catalogue_id); CREATE INDEX records_year ON records(year); CREATE INDEX records_country_year_mag ON records(country_id, year, mag);');
+      }else{
+        db.run('CREATE INDEX records_catalogue ON records(catalogue_id); CREATE INDEX records_year ON records(year);');
+      }
+      db.run('CREATE INDEX candidate_pairs_ssn ON candidate_pairs(ssn_record_key); CREATE INDEX candidate_pairs_usgs ON candidate_pairs(usgs_record_key);');
       db.run('PRAGMA query_only=ON;');
-      const metadata={recordCount:payload.records.length,catalogueCount:payload.catalogs.length,selectionKey:String(payload.key??''),importMs:Date.now()-started,
+      const metadata={recordCount:payload.records.length,catalogueCount:payload.catalogs.length,countryCount:countries.length,admin1Count:admin1Regions.length,candidatePairCount:candidatePairs.length,
+        selectionKey:String(payload.key??''),importMs:Date.now()-started,
         engine:'SQLite via sql.js '+version,countUnit:payload.evidence?.count_unit??'source_records',exactMembershipCount:members.length,
         exactMembershipScope:'Only groups with multiple source members; singleton records have source_record_count=1.',
-        recordColumns:recordColumns.map(([name,type])=>({name,type})),catalogColumns:catalogColumns.map(([name,type])=>({name,type})),memberColumns:memberColumns.map(name=>({name,type:'TEXT'})),evidence:copy(payload.evidence)};
+        recordColumns:recordColumns.map(([name,type])=>({name,type})),catalogColumns:catalogColumns.map(([name,type])=>({name,type})),
+        countryColumns:countryColumns.map(([name,type])=>({name,type})),admin1Columns:admin1Columns.map(([name,type])=>({name,type})),
+        candidatePairColumns:candidatePairColumns.map(([name,type])=>({name,type})),memberColumns:memberColumns.map(name=>({name,type:'TEXT'})),evidence:copy(payload.evidence)};
       onProgress({phase:'ready',loaded:payload.records.length,total:payload.records.length});return {db,metadata};
     }catch(exc){db.close();throw exc;}
   }
@@ -166,5 +214,5 @@
     }
     return Object.freeze({setData,query,cancel(){stop();status({phase:'cancelled'});},dispose(){stop();disposed=true;status({phase:'closed'});},isReady:()=>ready});
   }
-  return Object.freeze({create,validateSQL,createDatabase,execute,recordColumns,catalogColumns,memberColumns,version,defaultLimit});
+  return Object.freeze({create,validateSQL,createDatabase,execute,recordColumns,catalogColumns,memberColumns,countryColumns,admin1Columns,candidatePairColumns,version,defaultLimit});
 });

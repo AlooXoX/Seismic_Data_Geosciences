@@ -42,12 +42,19 @@
     }
     return a;
   }
-  function candidate(a, i, j, d, w) {
+  function effectiveWeightedMag(mag, w, regime) {
+    if (!regime) return w * mag;
+    const floor = regime.floorMag ?? 4.5, split = regime.splitMag ?? 5.2;
+    const wLow = regime.wLow ?? w, wHigh = regime.wHigh ?? w;
+    if (mag <= split) return floor * w + wLow * (mag - floor);
+    return floor * w + wLow * (split - floor) + wHigh * (mag - split);
+  }
+  function candidate(a, i, j, d, w, regime = null) {
     const dt = a[i].t - a[j].t;
     if (dt <= 0) return null;
     const dot = a[i].s * a[j].s + a[i].c * a[j].c * cosineDifference(a[i].l - a[j].l);
     const r = R * Math.acos(Math.max(-1, Math.min(1, dot)));
-    return [dt * (r * 1000) ** d * 10 ** (-w * a[j].magnitude), dt / YEAR, r];
+    return [dt * (r * 1000) ** d * 10 ** (-effectiveWeightedMag(a[j].magnitude, w, regime)), dt / YEAR, r];
   }
   function tree(a, leafSize = 16) {
     const nodes = [], leaf = new Int32Array(a.length);
@@ -67,19 +74,20 @@
     if (a.length) build(a.map((_, i) => i), -1);
     return {nodes, leaf};
   }
-  function lower(n, r, d, w) {
+  function lower(n, r, d, w, regime = null) {
     if (!Number.isFinite(n.latest)) return Infinity;
     let c2 = 0;
     for (let q = 0; q < 3; q++) {const x = Math.max(n.lo[q] - r.xyz[q], 0, r.xyz[q] - n.hi[q]); c2 += x*x;}
     const chord = Math.max(0, Math.sqrt(c2) - CHORD_GUARD);
     if (!chord) return -Infinity;
     const radius = 2 * R * 1000 * Math.asin(Math.min(1, chord / 2));
-    return Math.log10(r.t - n.latest) + d * Math.log10(radius) - w * n.maxM;
+    return Math.log10(r.t - n.latest) + d * Math.log10(radius) - effectiveWeightedMag(n.maxM, w, regime);
   }
   function search(input, options = {}) {
     const started = performance.now(), a = prepare(input), n = a.length;
-    const d = options.d ?? 1.6, w = options.w ?? 1, q = options.q ?? .5;
+    const d = options.d ?? 1.6, w = options.w ?? 1, q = options.q ?? .5, wRegime = options.wRegime || null;
     if (!(d > 0 && w >= 0 && q >= 0 && q <= 1)) throw new Error('Invalid metric parameters');
+    if (wRegime && !(wRegime.wLow >= 0 && wRegime.wHigh >= 0 && Number.isFinite(wRegime.splitMag))) throw new Error('Invalid stratified weight parameters');
     const backend = options.backend || 'kd';
     if (!['kd', 'reference'].includes(backend)) throw new Error('Unknown backend');
     const parent = new Int32Array(n).fill(-1), eta = new Float64Array(n).fill(Infinity);
@@ -87,7 +95,7 @@
     const builtAt = performance.now(), index = backend === 'kd' && n ? tree(a) : null, searchedAt = performance.now();
     let first = 0, pairs = 0, visited = 0, bounds = 0, pruned = 0;
     function compare(i, j) {
-      const v = candidate(a, i, j, d, w); if (!v) return; pairs++;
+      const v = candidate(a, i, j, d, w, wRegime); if (!v) return; pairs++;
       if (v[0] < eta[i] || (v[0] === eta[i] && (parent[i] < 0 || j < parent[i]))) {
         eta[i] = v[0]; parent[i] = j; dt[i] = v[1]; distance[i] = v[2];
       }
@@ -103,11 +111,11 @@
       const stack = [0];
       while (stack.length) {
         const node = index.nodes[stack.pop()]; visited++; bounds++;
-        if (lower(node, a[i], d, w) > Math.log10(eta[i]) + LOG_GUARD) {pruned++; continue;}
+        if (lower(node, a[i], d, w, wRegime) > Math.log10(eta[i]) + LOG_GUARD) {pruned++; continue;}
         if (node.ids) {for (const j of node.ids) compare(i, j);}
         else {
           const [left, right] = node.children;
-          const lb = lower(index.nodes[left], a[i], d, w), rb = lower(index.nodes[right], a[i], d, w); bounds += 2;
+          const lb = lower(index.nodes[left], a[i], d, w, wRegime), rb = lower(index.nodes[right], a[i], d, w, wRegime); bounds += 2;
           if (lb <= rb) stack.push(right, left); else stack.push(left, right);
         }
       }
@@ -115,14 +123,15 @@
     const finished = performance.now(), tn = new Float64Array(n).fill(NaN), rn = new Float64Array(n).fill(NaN);
     const logEta = new Float64Array(n).fill(NaN), logProduct = new Float64Array(n).fill(NaN);
     for (let i = 0; i < n; i++) if (parent[i] >= 0) {
-      tn[i] = dt[i] * 10 ** (-q * w * a[parent[i]].magnitude);
-      rn[i] = distance[i] ** d * 10 ** (-(1-q) * w * a[parent[i]].magnitude);
+      const wm = effectiveWeightedMag(a[parent[i]].magnitude, w, wRegime);
+      tn[i] = dt[i] * 10 ** (-q * wm);
+      rn[i] = distance[i] ** d * 10 ** (-(1-q) * wm);
       // The author cluster-analysis script sums the logs of the rescaled arrays.
       logEta[i] = Math.log10(tn[i]) + Math.log10(rn[i]);
       logProduct[i] = Math.log10(tn[i] * rn[i]);
     }
     return {ids: a.map(r => r.record_id), parent, eta, dt, distance, tn, rn, logEta, logProduct,
-      metadata: {backend, d, w, q, radius_km: R, zero_distance_retained: true,
+      metadata: {backend, d, w, q, ...(wRegime ? {w_regime: wRegime} : {}), radius_km: R, zero_distance_retained: true,
         candidate_pairs: pairs, visited_nodes: visited, bound_tests: bounds, pruned_nodes: pruned,
         preparation_ms: builtAt-started, tree_ms: searchedAt-builtAt, kernel_ms: finished-searchedAt,
         postprocess_ms: performance.now()-finished, total_ms: performance.now()-started,
@@ -146,7 +155,7 @@
     const roles = rows.map((_, i) => counts.get(component[i]) === 1 ? 'isolated' : representatives.get(component[i]) === i ? 'main' : 'associated');
     return {component, roles, representatives: [...representatives.values()].filter(i => counts.get(component[i]) > 1), threshold_log10: cut};
   }
-  const api = {search, families, candidate, prepare, cosineDifference, YEAR, R};
+  const api = {search, families, candidate, effectiveWeightedMag, prepare, cosineDifference, YEAR, R};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.SequenceNearestParent = api;
 })(typeof self !== 'undefined' ? self : globalThis);

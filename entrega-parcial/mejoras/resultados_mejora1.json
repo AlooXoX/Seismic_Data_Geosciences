@@ -1,0 +1,57 @@
+{
+  "dataset_records": 287936,
+  "before": {
+    "populated_tables": [
+      "catalogs (4)",
+      "records (287936)",
+      "exact_membership (0)"
+    ],
+    "records_with_admin1_id": 0,
+    "candidate_pairs_rows": 0,
+    "query_plan_consulta_1": "SEARCH records USING INDEX records_year (year>?) | USE TEMP B-TREE FOR DISTINCT | USE TEMP B-TREE FOR LAST 2 TERMS OF ORDER BY",
+    "median_query_ms_60_runs": 79.42
+  },
+  "after": {
+    "populated_tables": [
+      "catalogs (4)",
+      "records (287936)",
+      "exact_membership (0)",
+      "countries (50)",
+      "admin1_regions (747)",
+      "candidate_pairs (2989)"
+    ],
+    "records_with_admin1_id": 287936,
+    "foreign_key_violations": 0,
+    "geo_join_matched_records": 287936,
+    "top_5_mexican_states_by_records": [
+      [
+        "Oaxaca",
+        55866
+      ],
+      [
+        "Guerrero",
+        23474
+      ],
+      [
+        "Michoacán",
+        10328
+      ],
+      [
+        "Chiapas",
+        9759
+      ],
+      [
+        "Estado de Veracruz",
+        8318
+      ]
+    ],
+    "candidate_pairs_audit": {
+      "total_pairs": 2989,
+      "mean_delta_mag_ssn_minus_comcat": 0.1303,
+      "pairs_both_m_ge_4_5": 889
+    },
+    "query_plan_consulta_1": "SEARCH records USING INDEX records_country_year_mag (country_id=? AND year>?) | USE TEMP B-TREE FOR DISTINCT | USE TEMP B-TREE FOR LAST TERM OF ORDER BY",
+    "median_query_ms_60_runs": 10.326,
+    "speedup_factor": 7.69
+  }
+}

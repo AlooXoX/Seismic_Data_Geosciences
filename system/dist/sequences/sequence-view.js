@@ -4,7 +4,7 @@
   else root.SeismicSequenceView=api;
 })(typeof window!=='undefined'?window:this,function(){
   'use strict';
-  const allowed={lang:['es','en'],region:['mexico','alaska'],cut:['4.5','4.1','3.5'],method:['nn','gk'],weight:['fixed','reported_b'],membership:['native','common'],case:['all','2017','2022'],extent:['local','family'],view:['explorer','cases','diagnostics','benchmark'],comparison:['both','fixed','reported_b'],source:['all','ssn','usgs','alaska'],diagnostic_panel:['all','fmd','tr','difference'],pair_cut:['3.5','4.1','4.5'],benchmark_metric:['time','pairs','nodes','phases'],scale:['log','linear'],panel:['all','full','local','timeline','inspector'],expanded_map:['none','full','local'],point_size:['normal','large']};
+  const allowed={lang:['es','en'],region:['mexico','alaska'],cut:['4.5','4.1','3.5'],method:['nn','gk'],weight:['fixed','reported_b','stratified_uncertainty'],membership:['native','common'],case:['all','2017','2022'],extent:['local','family'],view:['explorer','cases','diagnostics','benchmark'],comparison:['both','fixed','reported_b'],source:['all','ssn','usgs','alaska'],diagnostic_panel:['all','fmd','tr','difference'],pair_cut:['3.5','4.1','4.5'],benchmark_metric:['time','pairs','nodes','phases'],scale:['log','linear'],panel:['all','full','local','timeline','inspector'],expanded_map:['none','full','local'],point_size:['normal','large']};
   const defaults={lang:'es',region:'mexico',cut:'4.5',method:'nn',weight:'fixed',membership:'native',case:'all',extent:'local',view:'explorer',comparison:'both',source:'all',diagnostic_panel:'all',pair_cut:'3.5',benchmark_metric:'time',scale:'log',panel:'all',expanded_map:'none',point_size:'normal'};
   allowed.benchmark_protocol=['historical','matched'];
   defaults.benchmark_protocol='historical';

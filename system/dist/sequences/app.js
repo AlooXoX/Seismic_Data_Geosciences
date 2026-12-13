@@ -30,7 +30,8 @@
     $('method').options[1].textContent='Gardner–Knopoff (1974)';
     $('membership').options[0].textContent=t('Cada catálogo completo','Each complete catalogue');
     $('membership').options[1].textContent=t('Sólo parejas candidatas comunes','Common candidate pairs only');
-    $('weightPolicy').options[1].textContent=t('b aparente · sensibilidad','Apparent b · sensitivity');
+    $('weightPolicy').options[1].textContent=t('b aparente \u00b7 sensibilidad','Apparent b \u00b7 sensitivity');
+    if($('weightPolicy').options[2])$('weightPolicy').options[2].textContent=t('w por tramo (4.5\u20135.2 / >5.2) + incertidumbre ComCat \u00b7 Mejora 2','Stratified w (4.5\u20135.2 / >5.2) + ComCat uncertainty \u00b7 Improvement 2');
     $('case').options[0].textContent=t('Todo el intervalo','Full interval');
     $('maps').setAttribute('aria-label',t('Comparación de epicentros','Epicentre comparison'));
     $('visibleJson').setAttribute('aria-label',t('JSON del cálculo','Computation JSON'));
@@ -106,12 +107,126 @@
     if(fitState.weighted)$('fitWarning').textContent+=' '+t('Se usa el b aparente propio de cada fuente, con su corte de desarrollo congelado. Es una sensibilidad numérica, no una calibración física de magnitudes.','Each source uses its own apparent b and frozen development cutoff. This is a numerical sensitivity, not a physical magnitude calibration.');
   }
   async function checked(path) {return SeismicStudyData.checked(path);}
-  function calculateWorker(rows, method, threshold, token, weight=1) {
+  let comcatErrorCache = null;
+  async function loadComcatErrors() {
+    if (comcatErrorCache) return comcatErrorCache;
+    const response = await fetch(new URL('../data/events.json', scriptBase).href);
+    if (!response.ok) throw new Error('events.json: HTTP ' + response.status);
+    const pack = await response.json();
+    const idx = Object.fromEntries(pack.fields.map((k, i) => [k, i]));
+    const map = new Map();
+    for (const row of pack.rows) {
+      map.set('usgs-mx-historical~' + row[idx.id], {
+        horizontalError: row[idx.horizontalError],
+        depthError: row[idx.depthError],
+        magError: row[idx.magError]
+      });
+    }
+    comcatErrorCache = map;
+    return map;
+  }
+  function fitNormalMix1D(values) {
+    const x = values.filter(Number.isFinite);
+    if (x.length < 2) return null;
+    let w1 = 0.5, w2 = 0.5, mu1 = -6.0, mu2 = -3.0, s1 = 1.0, s2 = 1.0;
+    const invSqrt2Pi = 1 / Math.sqrt(2 * Math.PI);
+    for (let it = 1; it <= 5000; it++) {
+      let sumP1 = 0, sumP2 = 0, sumX1 = 0, sumX2 = 0;
+      const p1 = new Float64Array(x.length), p2 = new Float64Array(x.length);
+      for (let i = 0; i < x.length; i++) {
+        const d1 = (w1 * invSqrt2Pi / s1) * Math.exp(-0.5 * ((x[i] - mu1) / s1) ** 2);
+        const d2 = (w2 * invSqrt2Pi / s2) * Math.exp(-0.5 * ((x[i] - mu2) / s2) ** 2);
+        const den = d1 + d2;
+        if (!(den > 0) || !Number.isFinite(den)) return null;
+        p1[i] = d1 / den; p2[i] = d2 / den;
+        sumP1 += p1[i]; sumP2 += p2[i];
+        sumX1 += p1[i] * x[i]; sumX2 += p2[i] * x[i];
+      }
+      if (Math.min(sumP1, sumP2) <= 0) return null;
+      const A1 = sumP1 / x.length, A2 = sumP2 / x.length;
+      const m1 = sumX1 / sumP1, m2 = sumX2 / sumP2;
+      let v1 = 0, v2 = 0;
+      for (let i = 0; i < x.length; i++) { v1 += p1[i] * (x[i] - m1) ** 2; v2 += p2[i] * (x[i] - m2) ** 2; }
+      const ns1 = Math.sqrt(v1 / sumP1), ns2 = Math.sqrt(v2 / sumP2);
+      const eps = Math.max(Math.abs(w1 - A1), Math.abs(mu1 - m1), Math.abs(mu2 - m2), Math.abs(s1 - ns1), Math.abs(s2 - ns2));
+      w1 = A1; w2 = A2; mu1 = m1; mu2 = m2; s1 = ns1; s2 = ns2;
+      if (eps <= 0.001) break;
+    }
+    const aa = -2 * s1 * s1 + 2 * s2 * s2;
+    const bb = 4 * mu2 * s1 * s1 - 4 * mu1 * s2 * s2;
+    const cc = -2 * mu2 * mu2 * s1 * s1 + 2 * mu1 * mu1 * s2 * s2 - Math.log(s2 / s1) * 4 * s1 * s1 * s2 * s2;
+    const disc = bb * bb - 4 * aa * cc;
+    if (aa === 0 || disc < 0) return null;
+    const c1 = (-bb + Math.sqrt(disc)) / (2 * aa), c2 = (-bb - Math.sqrt(disc)) / (2 * aa);
+    const c = (mu1 < c1 && c1 < mu2) ? c1 : c2;
+    return (Number.isFinite(c) && Math.min(mu1, mu2) < c && c < Math.max(mu1, mu2)) ? c : null;
+  }
+  function buildUncertaintyPairs(ssnRows, usgsRows, errorMap) {
+    const ssnSorted = ssnRows.map(r => ({...r, t_ms: Date.parse(r.time_utc)})).sort((a, b) => a.t_ms - b.t_ms);
+    const usgsPrep = usgsRows.map(r => ({...r, t_ms: Date.parse(r.time_utc)}));
+    const edges = [];
+    let left = 0;
+    for (const u of usgsPrep) {
+      while (left < ssnSorted.length && ssnSorted[left].t_ms < u.t_ms - 30000) left++;
+      const errObj = errorMap.get(u.record_id);
+      const hErr = (errObj && typeof errObj.horizontalError === 'number' && Number.isFinite(errObj.horizontalError) && errObj.horizontalError > 0) ? errObj.horizontalError : null;
+      const sigmaEff = hErr !== null ? Math.min(25, Math.max(2.5, hErr)) : 7.5;
+      const spatialScale = 50 * Math.sqrt(sigmaEff / 7.5);
+      for (let k = left; k < ssnSorted.length && ssnSorted[k].t_ms <= u.t_ms + 30000; k++) {
+        const s = ssnSorted[k];
+        const dtSec = (s.t_ms - u.t_ms) / 1000;
+        if (Math.abs(dtSec) > 30) continue;
+        const distKm = geographicDistance(s, u);
+        if (distKm <= 50 + 1e-9) {
+          const uncCost = Math.abs(dtSec) / 30 + distKm / spatialScale;
+          edges.push({ssn: s.record_id, usgs: u.record_id, delta_seconds: dtSec, distance_km: distKm, h_error_km: hErr, sigma_eff_km: sigmaEff, unc_cost: uncCost, year: s.time_utc.slice(0, 4)});
+        }
+      }
+    }
+    edges.sort((a, b) => a.unc_cost - b.unc_cost || Math.abs(a.delta_seconds) - Math.abs(b.delta_seconds) || a.distance_km - b.distance_km);
+    const usedS = new Set(), usedU = new Set(), pairs = [];
+    const tiers = {alta: 0, media: 0, borde_de_ventana: 0, with_h_error: 0};
+    for (const e of edges) {
+      if (usedS.has(e.ssn) || usedU.has(e.usgs)) continue;
+      usedS.add(e.ssn); usedU.add(e.usgs);
+      let tier = 'media';
+      if (Math.abs(e.delta_seconds) <= 5 && e.distance_km <= Math.max(15, 2 * e.sigma_eff_km)) tier = 'alta';
+      else if (Math.abs(e.delta_seconds) > 15 || e.distance_km > 35 || e.unc_cost > 0.90) tier = 'borde_de_ventana';
+      tiers[tier]++;
+      if (e.h_error_km !== null) tiers.with_h_error++;
+      pairs.push({...e, confidence_tier: tier});
+    }
+    return {pairs, tiers, candidate_edges: edges.length};
+  }
+  function pairMetricsSummary(resSsn, resUsgs, pairs) {
+    const idxS = new Map(resSsn.ids.map((id, i) => [id, i]));
+    const idxU = new Map(resUsgs.ids.map((id, i) => [id, i]));
+    const valid = pairs.filter(p => idxS.has(p.ssn) && idxU.has(p.usgs));
+    let fullAgree = 0, tempN = 0, tempAgree = 0, repBoth = 0, repUnion = 0;
+    for (const p of valid) {
+      const rS = resSsn.roles[idxS.get(p.ssn)], rU = resUsgs.roles[idxU.get(p.usgs)];
+      const same = rS === rU;
+      if (same) fullAgree++;
+      const yr = (p.year || '').slice(0, 4);
+      if (yr >= '2021') { tempN++; if (same) tempAgree++; }
+      if (rS === 'main' || rU === 'main') { repUnion++; if (rS === 'main' && rU === 'main') repBoth++; }
+    }
+    const compCounts = new Map();
+    for (const c of resSsn.component) compCounts.set(c, (compCounts.get(c) || 0) + 1);
+    const maxSsnFamily = Math.max(0, ...compCounts.values());
+    return {
+      n_full: valid.length, full_pct: valid.length ? (100 * fullAgree / valid.length) : 0,
+      n_temp: tempN, temp_pct: tempN ? (100 * tempAgree / tempN) : 0,
+      rep_jaccard: repUnion ? (repBoth / repUnion) : 0,
+      max_ssn_family: maxSsnFamily
+    };
+  }
+  function calculateWorker(rows, method, threshold, token, weight=1, wRegime=null) {
     return new Promise((resolve,reject)=>{
       const worker=new Worker(new URL('worker.js',scriptBase).href); workers.push(worker);
       worker.onmessage=e=>{worker.terminate(); if(e.data.request!==token) return reject(new Error('Stale worker result')); e.data.error?reject(new Error(e.data.error)):resolve(e.data.result);};
       worker.onerror=e=>{worker.terminate(); reject(new Error(e.message));};
-      worker.postMessage({request:token,rows,method,parameters:{d:1.6,w:weight,q:.5,backend:'kd'},threshold});
+      worker.postMessage({request:token,rows,method,parameters:{d:1.6,w:weight,q:.5,backend:'kd',...(wRegime?{wRegime}:{})},threshold});
     });
   }
   async function calculate(event) {
@@ -123,21 +238,58 @@
     try {
       const key=$('cut').value.replace('.','_'), data=await checked('inputs_'+key+'.json');if(token!==request||selectionKey()!==calculationKey)return;
       const calibration=await checked('calibration.json');if(token!==request||selectionKey()!==calculationKey)return;
+      const isMejora2=$('weightPolicy').value==='stratified_uncertainty' && $('region').value==='mexico' && $('cut').value==='4.5' && $('method').value==='nn';
+      let uncInfo=null;
       const matching=$('region').value==='mexico'?await checked('candidates_'+key+'.json'):{pairs:[]};if(token!==request||selectionKey()!==calculationKey)return;
-      currentPairs=matching.pairs;
+      if(isMejora2){
+        const errMap=await loadComcatErrors();if(token!==request||selectionKey()!==calculationKey)return;
+        uncInfo=buildUncertaintyPairs(data.sources.ssn,data.sources.usgs,errMap);
+        currentPairs=uncInfo.pairs;
+      }else{
+        currentPairs=matching.pairs.map(p=>({...p,year:(data.sources.ssn.find(r=>r.record_id===p.ssn)?.time_utc||'').slice(0,4)}));
+      }
+      if($('mejora2Panel')){$('mejora2Panel').hidden=!isMejora2;$('mejora2Panel').replaceChildren();}
       const sources=$('region').value==='alaska'?['alaska']:['ssn','usgs'];
       const common=$('membership').value==='common' && sources.length===2;
       const ids={ssn:new Set(currentPairs.map(p=>p.ssn)),usgs:new Set(currentPairs.map(p=>p.usgs))};
       const method=$('method').value, unsupported=[];
+      const ssnRegime={floorMag:4.5,splitMag:5.2,wLow:calibration.weight_modes?.reported_b?.ssn?.w??1.3265675928192793,wHigh:0.95};
       for(const source of sources) {
         const rows=data.sources[source].filter(r=>!common||ids[source].has(r.record_id));
         active[source]=rows;
-        const c=$('weightPolicy').value==='reported_b'?calibration.weight_modes?.reported_b?.[source]:calibration.cuts[$('cut').value]?.[source];
-        if(method==='nn' && (!c || !Number.isFinite(c.threshold_log10))) throw new Error(t('Umbral de desarrollo no estimable para esta selección.','Development threshold is not estimable for this selection.'));
-        if(method==='nn' && !c.diagnostics?.two_mode_BIC_guard_passed) unsupported.push(source==='ssn'?'SSN':source);
-        // Sequential workers make timing interpretable and leave the UI responsive.
-        results[source]=await calculateWorker(rows,method,c?.threshold_log10,token,c?.w??1);
+        if(isMejora2 && source==='ssn'){
+          const devRows=data.sources.ssn.filter(r=>r.time_utc<'2021-01-01');
+          const devRes=await calculateWorker(devRows,'nn',-5.0,token,1.0,ssnRegime);
+          if(token!==request||selectionKey()!==calculationKey)return;
+          const fittedCut=fitNormalMix1D(devRes.log_eta.map(Number))??calibration.cuts['4.5'].ssn.threshold_log10;
+          results[source]=await calculateWorker(rows,'nn',fittedCut,token,1.0,ssnRegime);
+        }else{
+          const c=$('weightPolicy').value==='reported_b'?calibration.weight_modes?.reported_b?.[source]:calibration.cuts[$('cut').value]?.[source];
+          if(method==='nn' && (!c || !Number.isFinite(c.threshold_log10))) throw new Error(t('Umbral de desarrollo no estimable para esta selecci\u00f3n.','Development threshold is not estimable for this selection.'));
+          if(method==='nn' && !c.diagnostics?.two_mode_BIC_guard_passed) unsupported.push(source==='ssn'?'SSN':source);
+          results[source]=await calculateWorker(rows,method,c?.threshold_log10,token,c?.w??1);
+        }
         if(token!==request||selectionKey()!==calculationKey)return;
+      }
+      if(isMejora2 && $('mejora2Panel')){
+        const rigidWithYear=matching.pairs.map(p=>({...p,year:(data.sources.ssn.find(r=>r.record_id===p.ssn)?.time_utc||'').slice(0,4)}));
+        const baseB_ssn=await calculateWorker(active.ssn,'nn',calibration.weight_modes.reported_b.ssn.threshold_log10,token,calibration.weight_modes.reported_b.ssn.w);
+        const baseB_usgs=await calculateWorker(active.usgs,'nn',calibration.weight_modes.reported_b.usgs.threshold_log10,token,calibration.weight_modes.reported_b.usgs.w);
+        const base1_ssn=await calculateWorker(active.ssn,'nn',calibration.cuts['4.5'].ssn.threshold_log10,token,1.0);
+        const base1_usgs=await calculateWorker(active.usgs,'nn',calibration.cuts['4.5'].usgs.threshold_log10,token,1.0);
+        if(token!==request||selectionKey()!==calculationKey)return;
+        const mB=pairMetricsSummary(baseB_ssn,baseB_usgs,rigidWithYear);
+        const m1=pairMetricsSummary(base1_ssn,base1_usgs,rigidWithYear);
+        const m2=pairMetricsSummary(results.ssn,results.usgs,currentPairs);
+        $('mejora2Panel').innerHTML=`<h3>${t('Mejora 2 activa: Emparejamiento con horizontalError (ComCat) + Peso w estratificado en SSN','Improvement 2 active: ComCat horizontalError matching + Stratified w in SSN')}</h3>`+
+          `<p class="stats">${t('Pares M \u2265 4.5 ponderados por incertidumbre','Uncertainty-weighted M \u2265 4.5 pairs')}: <strong>${currentPairs.length}</strong> (${t('con horizontalError documentado','with documented horizontalError')}: <strong>${uncInfo.tiers.with_h_error}</strong>) \u00b7 `+
+          `${t('Confianza','Confidence')} \u2192 <strong>alta: ${uncInfo.tiers.alta}</strong> \u00b7 <strong>media: ${uncInfo.tiers.media}</strong> \u00b7 <strong>borde_de_ventana: ${uncInfo.tiers.borde_de_ventana}</strong></p>`+
+          `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:0.92rem"><thead><tr style="border-bottom:2px solid #9aaeb5;text-align:left">`+
+          `<th style="padding:6px">${t('Configuraci\u00f3n','Configuration')}</th><th style="padding:6px">${t('Acuerdo temporal 2021\u20132025','Temporal agreement 2021\u20132025')}</th><th style="padding:6px">${t('Acuerdo global 2016\u20132025','Full agreement 2016\u20132025')}</th><th style="padding:6px">${t('Jaccard representantes','Representative Jaccard')}</th><th style="padding:6px">${t('Familia m\u00e1x. SSN','Max SSN family')}</th></tr></thead><tbody>`+
+          `<tr style="border-bottom:1px solid #dce5ed"><td style="padding:6px">${t('Antes (b aparente escalar + ventana r\u00edgida)','Before (scalar apparent b + rigid window)')}</td><td style="padding:6px">${mB.temp_pct.toFixed(2)} %</td><td style="padding:6px">${mB.full_pct.toFixed(2)} %</td><td style="padding:6px">${mB.rep_jaccard.toFixed(3)}</td><td style="padding:6px">${mB.max_ssn_family}</td></tr>`+
+          `<tr style="border-bottom:1px solid #dce5ed"><td style="padding:6px">${t('Referencia uniforme (w = 1 + ventana r\u00edgida)','Uniform baseline (w = 1 + rigid window)')}</td><td style="padding:6px">${m1.temp_pct.toFixed(2)} %</td><td style="padding:6px">${m1.full_pct.toFixed(2)} %</td><td style="padding:6px">${m1.rep_jaccard.toFixed(3)}</td><td style="padding:6px">${m1.max_ssn_family}</td></tr>`+
+          `<tr style="background:rgba(21,91,120,0.08);font-weight:600"><td style="padding:6px">${t('Despu\u00e9s (Mejora 2: w 4.5\u20135.2 / >5.2 + incertidumbre)','After (Improvement 2: stratified w + uncertainty)')}</td><td style="padding:6px">${m2.temp_pct.toFixed(2)} %</td><td style="padding:6px">${m2.full_pct.toFixed(2)} %</td><td style="padding:6px">${m2.rep_jaccard.toFixed(3)}</td><td style="padding:6px">${m2.max_ssn_family}</td></tr>`+
+          `</tbody></table></div>`;
       }
       const elapsed=Object.values(results).reduce((s,r)=>s+r.metadata.total_ms,0);
       lastCalculationKey=calculationKey;fitState={unsupported,weighted:$('weightPolicy').value==='reported_b'};renderFitWarning();
@@ -281,6 +433,7 @@
     request++;workers.forEach(w=>w.terminate());workers=[];active={};results={};latestTiming=null;lastCalculationKey=null;
     ['maps','timelines','diagnostics','recordDetails'].forEach(id=>$(id).replaceChildren());
     ['agreement','parameters','fitWarning','caseDescription'].forEach(id=>$(id).textContent='');
+    if($('mejora2Panel')){$('mejora2Panel').hidden=true;$('mejora2Panel').replaceChildren();}
     $('anchorKey').hidden=true;
     ['exportCsv','exportJson','exportSvg','showJson'].forEach(id=>$(id).disabled=true);
     $('visibleJson').value='';$('visibleJson').hidden=true;$('calculate').disabled=!manifest;

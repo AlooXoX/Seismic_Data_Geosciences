@@ -5,7 +5,7 @@ const t = (key, values) => I.t(key, values);
 const state = {events: [], fields: [], filtered: [], manifest: null, registry: null, catalog: null, page: 0, size: 40, revisions: null,
   applied: {...V.defaults}, tab: 'catalog', selectedEvent: '', ready: false, restoring: false,
   formValid: true, invalidLink: [], hashes: {}, action: '', loadError: null, request: 0, locationRequest:0, cache: new Map(), packageLoads:new Map(), baseStatus: 'baseLocalNote', highlightedEvent:'', expanded:false,
-  geography:null, geographyHash:'', activePacks:[], composition:null,filtersOpen:false,coverage:null,revisionsHash:'',coverageHash:'',sourceView:'atlas',exactAsset:null,exactGrouping:null,rawPack:null};
+  geography:null, geographyHash:'', activePacks:[], composition:null,filtersOpen:false,coverage:null,revisionsHash:'',coverageHash:'',sourceView:'atlas',exactAsset:null,exactGrouping:null,rawPack:null,candidatePairs:null};
 const fmt = n => new Intl.NumberFormat(I.language).format(n);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const value = (n, dec = 2) => n === null || n === undefined || n === '' ? t('notReported') : Number(n).toLocaleString(I.language, {maximumFractionDigits: dec});
@@ -80,6 +80,18 @@ async function loadExactProof(){
   }).catch(error=>{exactProofLoading=null;throw error;});
   return exactProofLoading;
 }
+let candidatePairsLoading=null;
+async function ensureCandidatePairs(){
+  if(state.candidatePairs)return state.candidatePairs;
+  candidatePairsLoading ||= fetch('sequences/data/candidates_3_5.json').then(async response=>{
+    if(!response.ok)throw Error('sequences/data/candidates_3_5.json: HTTP '+response.status);
+    const bytes=await response.arrayBuffer(),data=JSON.parse(new TextDecoder().decode(bytes));
+    state.candidatePairs=(data.pairs||[]).map((p,i)=>({pair_id:i+1,ssn_record_key:p.ssn,usgs_record_key:p.usgs,delta_time_s:Number(p.delta_seconds),distance_km:Number(p.distance_km),delta_mag:Number(p.delta_m)}));
+    sqlContextCache=null;sqlSelectionVersion++;sqlPanel?.invalidate();
+    return state.candidatePairs;
+  }).catch(error=>{candidatePairsLoading=null;throw error;});
+  return candidatePairsLoading;
+}
 const downloadJobs=new Map();let lastProgressPaint=0,sqlPanel=null,sqlContextCache=null,sqlSelectionVersion=0;
 // Initial access is gated by actual data verification and view rendering.
 const startupTargets=[...document.querySelectorAll('header,main,.app-navigation')];
@@ -133,7 +145,10 @@ function getSQLContext(){
     return {row_no:n+1,record_key:c.id+'~'+(e.source_event_id||e.id),catalogue_id:c.id,event_id:kind==='derived_row_key'?null:(e.source_event_id||e.id),time:e.time,year:e.year,latitude:e.latitude,longitude:e.longitude,mag:e.mag,mag_type:e.magType||null,depth_km:eventDepthKnown(e)?e.depth:null,country_id:e.country_id,admin1_id:e.admin1_id||null,provider:c.provider,location_source:e.locationSource??null,mag_source:e.magSource??null,place:e.place??null,identifier_kind:kind,original_fields:Object.keys(raw).length?JSON.stringify(raw):null,exact_group_key:e.exact_group_key??null,source_record_count:e.exact_member_count??1};
   });
   const catalogs=state.activePacks.map(p=>({catalogue_id:p.catalog.id,label:catalogLabel(p.catalog),provider:p.catalog.provider,snapshot:p.catalog.snapshot||p.manifest.snapshot_commit,source_hash:p.hashes.events,manifest_hash:p.hashes.manifest,identifier_kind:p.catalog.identifier_kind||p.manifest.identifier_kind||'source_event_id',depth_unit:p.catalog.depth_unit|| (p.catalog.provider==='usgs'?'km':null)}));
-  sqlContextCache={ready:true,key:'selection-'+sqlSelectionVersion,records,catalogs,evidence,exact_membership:groupingMembers(),selectionLabel:$('mapSelection').textContent};return sqlContextCache;
+  const countries=(state.geography?.regions||[]).map(r=>({country_id:r.id,name_es:r.label?.es||r.label?.en||r.id,name_en:r.label?.en||r.label?.es||r.id}));
+  const admin1_regions=state.admin1?[...(state.admin1.regions||[]).map(r=>({admin1_id:r.id,country_id:r.country_id||null,region_name:r.label?.[I.language]||r.label?.es||r.label?.en||r.id})),...(state.admin1.special_regions||[]).map(r=>({admin1_id:r.id,country_id:null,region_name:r.label?.[I.language]||r.label?.es||r.label?.en||r.id}))]:[];
+  const candidate_pairs=state.candidatePairs||[];
+  sqlContextCache={ready:true,key:'selection-'+sqlSelectionVersion,records,catalogs,countries,admin1_regions,candidate_pairs,evidence,exact_membership:groupingMembers(),selectionLabel:$('mapSelection').textContent};return sqlContextCache;
 }
 function ensureSQLPanel(){
   if(!sqlPanel && window.SeismicSQLPanel && $('sqlWorkspace'))sqlPanel=window.SeismicSQLPanel.mount($('sqlWorkspace'),{getContext:getSQLContext,getLanguage:()=>I.language});
@@ -398,7 +413,7 @@ function setTab(name, persist = true) {
   if (name === 'sources' || name === 'home') renderSources();
   if (name === 'analysis'){renderAnalysis();renderCoverage();}
   if(name==='revisions')ensureRevisionStory();
-  if(name==='sql')ensureSQLPanel()?.activate();
+  if(name==='sql'){const panel=ensureSQLPanel();Promise.all([state.admin1?null:ensureAdmin1().catch(()=>null),state.candidatePairs?null:ensureCandidatePairs().catch(()=>null)]).then(()=>panel?.activate());}
   if(name==='comparison')ensureComparisonPanel()?.activate();
   if(name==='top')ensureHistoryPanel('top')?.activate();
   if(name==='recurrence')ensureHistoryPanel('recurrence')?.activate();
@@ -1205,6 +1220,7 @@ function ensureRevisionStory(){
   return revisionStory;
 }
 function syncAdminContext(){
+  if(state.ready && state.catalog?.id==='all-catalogs'){if(!state.admin1)ensureAdmin1().catch(()=>{});if(!state.candidatePairs)ensureCandidatePairs().catch(()=>{});}
   const context=state.ready && !state.applied.country && ['ssn-mx-historical','usgs-mx-historical'].includes(state.catalog?.id);
   if(!context)return;
   if(state.admin1){state.map?.setAdmin1Context?.({geometry:state.admin1Geometry,countryId:'MEX'});return;}
