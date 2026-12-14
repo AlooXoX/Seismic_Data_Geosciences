@@ -36,7 +36,9 @@ python -m http.server 8787 --bind 127.0.0.1 --directory system/dist
 ```
 
 Y proceda abrir desde su navegador http://127.0.0.1:8787/
+
 ![Sistema corriendo en entorno local](./evidencias/levantamiento.png)
+*Ejecución local del observatorio en [http://127.0.0.1:8787/](http://127.0.0.1:8787/)*
 
 ---
 
@@ -48,6 +50,7 @@ Y proceda abrir desde su navegador http://127.0.0.1:8787/
 * **Cómo se resolvió:** Se cambió la fuente de GitHub Pages a *GitHub Actions* y se lanzó manualmente el workflow `Publish seismic explorer` hasta completar los trabajos `validate` y `deploy`.
   
 ![Evidencia](./evidencias/incidencia-02.png)
+*Despliegue manual del workflow Publish seismic explorer en GitHub Actions para habilitar GitHub Pages.*
 
 ### Incidencia 2: Error `ValueError` en Windows al verificar activos comprimidos
 * **Qué intentó ejecutarse:** `python scripts/build_transport_assets.py --verify-only`.
@@ -55,3 +58,4 @@ Y proceda abrir desde su navegador http://127.0.0.1:8787/
 * **Cómo se diagnosticó y resolvió:** Se comprobó con `python scripts/build_catalogs.py --verify-only` que los 4 catálogos originales mantenían sus hashes SHA-256 intactos, se verificó el cargador con Node.js (`node tests/test_sql_explorer.cjs`) y se levantó `system/dist` sin sobrescribir los `.gz` para conservar intacta la validación en Ubuntu de GitHub Actions.
 
 ![Evidencia](./evidencias/incidencia-01.png)
+*Error arrojado en la terminal al ejecutar los comandos para la auditoría y validación para la ejecución local*
