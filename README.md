@@ -15,7 +15,7 @@
 - **Mejoras implementadas:** [mejoras-implementadass.md](./entrega-parcial/mejoras-implementadas.md)
 - **Consultas y formas normales:** [consultas.md](./entrega-parcial/consultas.md) · [Grupo de RelaX](./entrega-parcial/Relax/grupo-sismos.txt)
 - **Artículo y mejoras:** [articulo-mejoras.md](./entrega-parcial/articulo-mejoras.md)
-- **Diapositivas del equipo:** PENDIENTE (pegar enlace de Canva/Slides o `./entrega-parcial/presentacion-equipo.pdf`)
+- **Diapositivas del equipo:** https://canva.link/ual25lkrevme7ym
 - **Referencia APA 7 (R3):** Villa Vargas, J. M., & Hurtado Avilés, G. (2026). *A browser-based seismic data observatory for detecting and comparing earthquake sequences across North American catalogues* [Manuscrito en revisión]. GitHub. https://github.com/gabrielhuav/Seismic_Data_Geosciences/blob/main/paper/manuscript/out/Seismic_CG_manuscript_R3.pdf · [PDF en este fork](./paper/manuscript/out/Seismic_CG_manuscript_R3.pdf) · Datos y código: https://doi.org/10.5281/zenodo.24361244
 
 - **Aportaciones por integrante:**
