@@ -68,6 +68,7 @@ ORDER BY year DESC, mag DESC, catalogue_id ASC;
 | `usgs-mx-historical~ci14607652` | `usgs-mx-historical` | 2010 | 7.2 | 9.987 |
 
 ![Resultado SQL Consulta 1](./evidencias/sql-consulta-01.png)
+*Ejecución en SQLite (Explorador SQL) de la Consulta 1 sobre los 287,936 registros.*
 
 ### Ejecución en RelaX
 
@@ -78,6 +79,7 @@ pi record_key, catalogue_id, year, mag, depth_km (
 ```
 
 ![Ejecución RelaX Consulta 1](./evidencias/relax-consulta-01.png)
+*Árbol de operadores y resultado en RelaX de la Consulta 1 sobre Relax/grupo-sismos.txt.*
 
 ### Correspondencia entre el SQL y la expresión algebraica
 
@@ -148,6 +150,7 @@ ORDER BY total_sismos DESC;
 | `nrcan-ca-historical` | 1 | 5.1 |
 
 ![Resultado SQL Consulta 2](./evidencias/sql-consulta-02.png)
+*Ejecución en SQLite (Explorador SQL) de la Consulta 2 sobre los 287,936 registros.*
 
 ### Ejecución en RelaX
 
@@ -158,6 +161,7 @@ gamma catalogue_id, label, provider; count(record_key)->total_sismos, avg(mag)->
 ```
 
 ![Ejecución RelaX Consulta 2](./evidencias/relax-consulta-02.png)
+*Árbol de operadores y resultado en RelaX de la Consulta 2 sobre Relax/grupo-sismos.txt.*
 
 ### Correspondencia entre el SQL y la expresión algebraica
 
@@ -211,6 +215,7 @@ WHERE year >= 2020;
 | `nrcan-ca-historical` |
 
 ![Resultado SQL Consulta 3](./evidencias/sql-consulta-03.png)
+*Ejecución en SQLite (Explorador SQL) de la Consulta 3 sobre los 287,936 registros.*
 
 ### Ejecución en RelaX
 
@@ -219,6 +224,7 @@ WHERE year >= 2020;
 ```
 
 ![Ejecución RelaX Consulta 3](./evidencias/relax-consulta-03.png)
+*Árbol de operadores y resultado en RelaX de la Consulta 3 sobre Relax/grupo-sismos.txt.*
 
 ### Correspondencia entre el SQL y la expresión algebraica
 
@@ -231,6 +237,7 @@ WHERE year >= 2020;
 ## Normalización del almacén
 
 ![Esquema relacional y formas normales](./evidencias/modelo-normalizacion.png)
+*Esquema relacional en SQLite (records, catalogs, exact_membership) y dependencias funcionales.*
 
 | Tabla | Llaves candidatas | Forma normal | Razón |
 | :--- | :--- | :--- | :--- |
